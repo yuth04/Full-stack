@@ -1,9 +1,46 @@
-version: '3.8'
+# version: '3.8'
+
+# services:
+#   redis:
+#     image: redis:alpine
+#     container_name: redis_cache
+#     ports:
+#       - "6379:6379"
+#     restart: always
 
 services:
   redis:
-    image: redis:alpine
-    container_name: redis_cache
+    image: redis:7-alpine
+    container_name: technova_redis
     ports:
       - "6379:6379"
-    restart: always
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: technova-api:production
+    container_name: technova_api
+    ports:
+      - "3002:3001"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  redis_data:

@@ -1,43 +1,42 @@
 
-# -------------------------------
-# Stage 1: Install dependencies
-# -------------------------------
+# Stage 1: Install production dependencies
 FROM node:22-alpine AS dependencies
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY package.json package-lock.json ./
 
 RUN npm ci --omit=dev
 
 
-# -------------------------------
-# Stage 2: Production runtime
-# -------------------------------
+# Stage 2: Production application
 FROM node:22-alpine AS production
 
 ENV NODE_ENV=production
 
 WORKDIR /app
 
-# Install production dependencies
+# Copy production dependencies
 COPY --from=dependencies /app/node_modules ./node_modules
 
-# Copy application source
-COPY package*.json ./
+# Copy package files
+COPY package.json package-lock.json ./
+
+# Copy application directories
 COPY src ./src
 COPY config ./config
 COPY models ./models
 COPY migrations ./migrations
 COPY scripts ./scripts
+COPY seeders ./seeders
+COPY utils ./utils
 
-# Create non-root user
+# Create a non-root user
 RUN addgroup -S appgroup && \
     adduser -S appuser -G appgroup
 
-# Application port
-EXPOSE 3001
-
 USER appuser
+
+EXPOSE 3001
 
 CMD ["node", "src/server.js"]

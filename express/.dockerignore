@@ -1,6 +1,5 @@
 
 node_modules
-npm-debug.log
 .env
 .env.*
 !.env.example
@@ -8,9 +7,9 @@ npm-debug.log
 .git
 .gitignore
 
-.next
+npm-debug.log*
 coverage
-tests
+test
 *.log
 
 uploads

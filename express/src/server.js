@@ -1,28 +1,40 @@
+
 "use strict";
-require("dotenv").config(); 
+
+require("dotenv").config();
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const path = require("path");
+
 const sequelize = require("../config/database");
-const { connectRedis } = require("../config/redis");
+const {
+    connectRedis,
+    disconnectRedis,
+} = require("../config/redis");
+
 const apiCors = require("./middleware/apiCors");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+// Middleware
 app.use(apiCors);
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Static uploads
-app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// Health check (public)
+// Health check
 app.get("/", (req, res) => {
-    return res.status(200).json({ success: true, message: "API is running" });
+    return res.status(200).json({
+        success: true,
+        message: "TechNova API is running",
+    });
 });
 
-// All API routes (public + protected) live in routes/index.js
+// API routes
 app.use("/api/v1", require("./middleware/developerTelemetry"));
 app.use("/api/v1", require("./routes"));
 
@@ -38,16 +50,47 @@ app.use((req, res) => {
 const startServer = async () => {
     try {
         await sequelize.authenticate();
-        console.log("Database connection established successfully.");
+        console.log("Database connected successfully.");
 
         await connectRedis();
-        console.log("Redis connected.");
+        console.log("Redis connected successfully.");
 
-        app.listen(PORT, () => {
-            console.log(`Server running at http://localhost:${PORT}`);
+        const server = app.listen(PORT, "0.0.0.0", () => {
+            console.log(`TechNova API running on port ${PORT}`);
         });
+
+        // Graceful shutdown
+        let isShuttingDown = false;
+
+        const shutdown = async (signal) => {
+            if (isShuttingDown) return;
+
+            isShuttingDown = true;
+            console.log(`${signal} received. Shutting down...`);
+
+            server.close(async (error) => {
+                try {
+                    if (error) {
+                        throw error;
+                    }
+
+                    await disconnectRedis();
+                    await sequelize.close();
+
+                    console.log("All connections closed successfully.");
+                    process.exit(0);
+                } catch (error) {
+                    console.error("Shutdown failed:", error);
+                    process.exit(1);
+                }
+            });
+        };
+
+        process.on("SIGTERM", () => shutdown("SIGTERM"));
+        process.on("SIGINT", () => shutdown("SIGINT"));
+
     } catch (error) {
-        console.error("Failed to start server:", error);
+        console.error("Failed to start TechNova API:", error);
         process.exit(1);
     }
 };
