@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import { useWishlistStore } from "@/features/shop/wishlist/store/wishlist.store";
+import { useWishlistStore } from "@/features/wishlist/store/wishlist.store";
 
 export function WishlistNavButton() {
   const [mounted, setMounted] = useState(false);

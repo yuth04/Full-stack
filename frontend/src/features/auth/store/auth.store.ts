@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { AuthUser } from "../services/auth.service";
+import { AuthUser } from "../types/auth.types";
 
 interface AuthState {
   user: AuthUser | null;
@@ -15,7 +15,16 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
   isInitialized: false,
   setUser: (user) =>
-    set({ user, isAuthenticated: Boolean(user), isInitialized: true }),
+    set({
+      user,
+      isAuthenticated: Boolean(user),
+      isInitialized: true,
+    }),
   setInitialized: (v) => set({ isInitialized: v }),
-  logout: () => set({ user: null, isAuthenticated: false }),
+  logout: () =>
+    set({
+      user: null,
+      isAuthenticated: false,
+      isInitialized: true,
+    }),
 }));

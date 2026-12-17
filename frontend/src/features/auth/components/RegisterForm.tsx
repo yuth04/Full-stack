@@ -23,12 +23,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 
 import { useRegister } from "@/features/auth/hooks/useRegister";
-import { authKeys } from "@/features/lib/auth.key";
 import type {
   RegisterPayload,
   AuthUser,
 } from "@/features/auth/types/auth.types";
 import { toast } from "@/components/ui/toast";
+import { GoogleLoginButton } from "./google-login-button";
+import { CredentialResponse } from "@react-oauth/google";
+import { useGoogleAuth } from "../hooks/useGoogleAuth";
 
 const EASE_60FPS = [0.16, 1, 0.3, 1] as const;
 
@@ -62,7 +64,7 @@ export default function RegisterPage() {
   const [acceptedTerms, setAcceptedTerms] = React.useState(false);
 
   const [localError, setLocalError] = React.useState("");
-
+  const googleMutation = useGoogleAuth();
   const registerMutation = useRegister();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -331,14 +333,47 @@ export default function RegisterPage() {
             </Button>
           </form>
 
-          <div className="my-6 flex items-center gap-4">
+          <div className="my-4 flex items-center gap-4">
             <Separator className="flex-1" />
             <span className="text-xs font-medium text-muted-foreground">
               OR
             </span>
             <Separator className="flex-1" />
           </div>
+          <div className="mb-4">
+            {/* Google Login */}
+            <GoogleLoginButton
+              onSuccess={(credential) => {
+                googleMutation.mutate(credential, {
+                  onSuccess: () => {
+                    toast.add({
+                      title: "Registration successful",
+                      description: "Your account is ready!",
+                      type: "success",
+                    });
 
+                    router.replace("/");
+                    router.refresh();
+                  },
+                  onError: (error: any) => {
+                    toast.add({
+                      title: "Google registration failed",
+                      description:
+                        error?.response?.data?.message || "Please try again.",
+                      type: "error",
+                    });
+                  },
+                });
+              }}
+              onError={() => {
+                toast.add({
+                  title: "Google registration failed",
+                  description: "Please try again.",
+                  type: "error",
+                });
+              }}
+            />
+          </div>
           <p className="text-center text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link

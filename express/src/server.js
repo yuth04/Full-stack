@@ -1,6 +1,7 @@
 "use strict";
 require("dotenv").config(); 
 const express = require("express");
+const cookieParser = require("cookie-parser");
 const path = require("path");
 const sequelize = require("../config/database");
 const { connectRedis } = require("../config/redis");
@@ -9,6 +10,7 @@ const apiCors = require("./middleware/apiCors");
 const app = express();
 const PORT = process.env.PORT || 3001;
 app.use(apiCors);
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

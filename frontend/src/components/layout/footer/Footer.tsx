@@ -1,4 +1,4 @@
-"use client"; // Required for framer-motion
+"use client";
 
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -8,26 +8,53 @@ import {
   FaYoutube,
   FaXTwitter,
 } from "react-icons/fa6";
-import { Laptop } from "lucide-react";
+import { Zap } from "lucide-react";
 
-const COPYRIGHT_YEAR = 2026;
+const COPYRIGHT_YEAR = new Date().getFullYear();
 
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.1 },
+    transition: { staggerChildren: 0.08 },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 16 },
   visible: {
     opacity: 1,
     y: 0,
     transition: { type: "spring", stiffness: 300, damping: 24 },
   },
 };
+
+const socialLinks = [
+  {
+    name: "Facebook",
+    icon: FaFacebook,
+    href: "#",
+    hoverColor: "hover:text-blue-600",
+  },
+  {
+    name: "Instagram",
+    icon: FaInstagram,
+    href: "#",
+    hoverColor: "hover:text-pink-500",
+  },
+  {
+    name: "YouTube",
+    icon: FaYoutube,
+    href: "#",
+    hoverColor: "hover:text-red-600",
+  },
+  {
+    name: "X (Twitter)",
+    icon: FaXTwitter,
+    href: "#",
+    hoverColor: "hover:text-foreground",
+  },
+];
 
 const footerLinks = {
   quickLinks: [
@@ -52,7 +79,7 @@ const footerLinks = {
 
 export function Footer() {
   return (
-    <footer className="border-t bg-white pt-16 pb-8 dark:bg-gray-950">
+    <footer className="border-t border-border bg-background pt-16 pb-8">
       <motion.div
         variants={containerVariants}
         initial="hidden"
@@ -62,35 +89,32 @@ export function Footer() {
       >
         {/* Brand */}
         <motion.div variants={itemVariants} className="space-y-5">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-blue-600 text-white transition-transform group-hover:scale-105">
-              <Laptop className="size-5" />
+          <Link href="/" className="group inline-flex items-center gap-2.5">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-transform group-hover:scale-105">
+              <Zap className="size-4" />
             </div>
-            <span className="text-xl font-bold tracking-tight">TechNova</span>
+            <span className="text-xl font-bold tracking-tight text-foreground">
+              Technova
+            </span>
           </Link>
 
-          <p className="text-sm text-muted-foreground max-w-xs leading-relaxed">
+          <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
             Better Tech. Brighter Tomorrow. Discover the latest gadgets and
             premium electronics.
           </p>
 
-          <div className="flex items-center gap-3">
-            {[
-              { icon: FaFacebook, href: "#", color: "hover:text-blue-600" },
-              { icon: FaInstagram, href: "#", color: "hover:text-pink-500" },
-              { icon: FaYoutube, href: "#", color: "hover:text-red-600" },
-              { icon: FaXTwitter, href: "#", color: "hover:text-foreground" },
-            ].map((social, i) => (
+          <div className="flex items-center gap-2.5">
+            {socialLinks.map((social) => (
               <motion.div
-                key={i}
-                whileHover={{ scale: 1.15, rotate: 5 }}
-                whileTap={{ scale: 0.9 }}
-                transition={{ type: "spring", stiffness: 400, damping: 10 }}
+                key={social.name}
+                whileHover={{ scale: 1.12, y: -2 }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 400, damping: 14 }}
               >
                 <Link
                   href={social.href}
-                  aria-label="Social link"
-                  className={`flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-colors dark:bg-gray-900 dark:text-gray-400 ${social.color}`}
+                  aria-label={social.name}
+                  className={`flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors ${social.hoverColor}`}
                 >
                   <social.icon className="size-4" />
                 </Link>
@@ -101,7 +125,7 @@ export function Footer() {
 
         {/* Quick Links */}
         <motion.div variants={itemVariants}>
-          <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider text-foreground">
+          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-foreground">
             Quick Links
           </h4>
           <ul className="space-y-3 text-sm text-muted-foreground">
@@ -109,7 +133,7 @@ export function Footer() {
               <li key={link.label}>
                 <Link
                   href={link.href}
-                  className="inline-block transition-transform duration-300 hover:translate-x-1 hover:text-blue-600"
+                  className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-primary"
                 >
                   {link.label}
                 </Link>
@@ -120,7 +144,7 @@ export function Footer() {
 
         {/* Categories */}
         <motion.div variants={itemVariants}>
-          <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider text-foreground">
+          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-foreground">
             Categories
           </h4>
           <ul className="space-y-3 text-sm text-muted-foreground">
@@ -128,7 +152,7 @@ export function Footer() {
               <li key={link.label}>
                 <Link
                   href={link.href}
-                  className="inline-block transition-transform duration-300 hover:translate-x-1 hover:text-blue-600"
+                  className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-primary"
                 >
                   {link.label}
                 </Link>
@@ -139,7 +163,7 @@ export function Footer() {
 
         {/* Customer Service */}
         <motion.div variants={itemVariants}>
-          <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider text-foreground">
+          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-foreground">
             Customer Service
           </h4>
           <ul className="space-y-3 text-sm text-muted-foreground">
@@ -147,7 +171,7 @@ export function Footer() {
               <li key={link.label}>
                 <Link
                   href={link.href}
-                  className="inline-block transition-transform duration-300 hover:translate-x-1 hover:text-blue-600"
+                  className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-primary"
                 >
                   {link.label}
                 </Link>
@@ -158,18 +182,18 @@ export function Footer() {
       </motion.div>
 
       {/* Bottom Footer */}
-      <div className="container mx-auto flex flex-col items-center justify-between gap-4 border-t px-4 pt-8 text-xs text-muted-foreground md:flex-row">
-        <p>© {COPYRIGHT_YEAR} TechNova. All rights reserved.</p>
+      <div className="container mx-auto flex flex-col items-center justify-between gap-4 border-t border-border px-4 pt-8 text-xs text-muted-foreground md:flex-row">
+        <p>© {COPYRIGHT_YEAR} AERO. All rights reserved.</p>
 
         <div className="flex gap-6">
           <Link
             href="/privacy"
-            className="transition-colors hover:text-blue-600"
+            className="transition-colors hover:text-primary"
           >
             Privacy Policy
           </Link>
-          <Link href="/terms" className="transition-colors hover:text-blue-600">
-            Terms & Conditions
+          <Link href="/terms" className="transition-colors hover:text-primary">
+            Terms &amp; Conditions
           </Link>
         </div>
       </div>

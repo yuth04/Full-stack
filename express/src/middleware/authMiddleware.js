@@ -4,6 +4,25 @@ const jwt = require("jsonwebtoken");
 const { User, Role } = require("../../models");
 const { isTokenRevoked } = require("../services/auth/tokenRevocation");
 
+const COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "access_token";
+
+const extractToken = (req) => {
+    const cookieToken = req.cookies?.[COOKIE_NAME];
+    if (typeof cookieToken === "string" && cookieToken.trim()) {
+        return cookieToken.trim();
+    }
+
+    const authHeader = req.headers.authorization;
+    if (authHeader?.startsWith("Bearer ")) {
+        const bearerToken = authHeader.slice(7).trim();
+        if (bearerToken) {
+            return bearerToken;
+        }
+    }
+
+    return null;
+};
+
 const authenticate = async (req, res, next) => {
     if (!process.env.JWT_SECRET) {
         console.error("JWT_SECRET is missing");
@@ -14,16 +33,7 @@ const authenticate = async (req, res, next) => {
         });
     }
 
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader?.startsWith("Bearer ")) {
-        return res.status(401).json({
-            success: false,
-            message: "Authentication required",
-        });
-    }
-
-    const token = authHeader.slice(7).trim();
+    const token = extractToken(req);
 
     if (!token) {
         return res.status(401).json({

@@ -1,4 +1,4 @@
-import { WishlistScreen } from "@/features/shop/wishlist/components/WishlistScreen";
+import { WishlistScreen } from "@/features/wishlist/components/WishlistScreen";
 
 export default function WishlistPage() {
   return <WishlistScreen />;

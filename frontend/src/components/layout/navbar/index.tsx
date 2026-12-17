@@ -70,7 +70,7 @@ export function Navbar() {
                   transition={{ duration: 0.2, ease: EASE_60FPS }}
                   className="bg-gradient-to-r from-foreground via-foreground to-foreground/75 bg-clip-text text-xl font-extrabold tracking-tight text-transparent will-change-transform"
                 >
-                  AERO
+                  Technova
                 </motion.span>
                 <motion.span
                   variants={{

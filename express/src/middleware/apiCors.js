@@ -1,28 +1,24 @@
-// "use strict";
 
-// const cors = require("cors");
-
-// const apiCors = cors({
-//   origin: ["http://localhost:3000", "http://localhost:4000"],
-//   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-//   allowedHeaders: ["Content-Type", "Authorization"],
-// });
-
-// module.exports = (req, res, next) => {
-//   const isPublicStorefrontRequest =
-//     req.path === "/api/v1/public" || req.path.startsWith("/api/v1/public/");
-//   if (isPublicStorefrontRequest) return next();
-//   return apiCors(req, res, next);
-// };
 "use strict";
 
 const cors = require("cors");
 
+const allowedOrigins = [
+  "http://localhost:3000",
+  "http://localhost:4000",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 const corsOptions = {
-  origin: [
-    "http://localhost:3000",
-    "http://localhost:4000",
-  ],
+  origin(origin, callback) {
+    // Allow requests without an Origin header (health checks, server-to-server).
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Not allowed by CORS"));
+  },
+
   methods: [
     "GET",
     "POST",
@@ -31,10 +27,12 @@ const corsOptions = {
     "DELETE",
     "OPTIONS",
   ],
+
   allowedHeaders: [
     "Content-Type",
     "Authorization",
   ],
+
   credentials: true,
 };
 

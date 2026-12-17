@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Product } from "../types/product.types";
-import { WishlistButton } from "../../../shop/wishlist/components/WishlistButton";
+import { WishlistButton } from "../../../wishlist/components/WishlistButton";
 
 interface ProductCardProps {
   product: Product;

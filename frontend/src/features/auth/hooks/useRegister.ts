@@ -2,8 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authService } from "../services/auth.service";
-import { authKeys } from "@/features/lib/auth.key";
+
 import { RegisterPayload } from "../types/auth.types";
+import { authKeys } from "../lib/auth.key";
 
 export function useRegister() {
   const queryClient = useQueryClient();

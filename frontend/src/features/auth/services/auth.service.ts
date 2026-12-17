@@ -45,12 +45,17 @@ export const authService = {
 
     return data;
   },
+
   async me(): Promise<AuthUser | null> {
     try {
       const { data } = await api.get("/auth/me");
       return normalizeUser(data);
-    } catch {
-      return null;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        return null;
+      }
+
+      throw error;
     }
   },
 

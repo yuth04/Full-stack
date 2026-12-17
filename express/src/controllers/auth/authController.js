@@ -14,7 +14,7 @@ const {
     recordFailedLogin,
     clearFailedLogins,
 } = require("../../middleware/loginRateLimiter");
-
+const { OAuth2Client } = require("google-auth-library");
 const generateToken = (user) => {
     return jwt.sign(
         {
@@ -27,9 +27,33 @@ const generateToken = (user) => {
         },
     );
 };
+const COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "access_token";
 
-const DEFAULT_ROLE = "customer";
+const setAuthCookie = (res, token, rememberMe = false) => {
+    const isProd = process.env.NODE_ENV === "production";
+    const maxAge = rememberMe
+        ? 7 * 24 * 60 * 60 * 1000 // 7 days
+        : 24 * 60 * 60 * 1000;    // 1 day
 
+    res.cookie(COOKIE_NAME, token, {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? "none" : "lax",
+        path: "/",
+        maxAge,
+    });
+};
+
+const clearAuthCookie = (res) => {
+    const isProd = process.env.NODE_ENV === "production";
+
+    res.clearCookie(COOKIE_NAME, {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? "none" : "lax",
+        path: "/",
+    });
+};
 const safeUser = (user) => {
     const data = user.toJSON();
     delete data.password;
@@ -37,86 +61,6 @@ const safeUser = (user) => {
 };
 
 // Register
-// const register = async (req, res) => {
-//     try {
-//         const { firstName, lastName, email, password, confirmPassword } = req.body;
-//         if (
-//             !firstName?.trim() ||
-//             !lastName?.trim() ||
-//             !email?.trim() ||
-//             !password ||
-//             !confirmPassword
-//         ) {
-//             return res
-//                 .status(400)
-//                 .json({ success: false, message: "All fields are required." });
-//         }
-
-//         const normalizedEmail = email.trim().toLowerCase();
-
-//         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-//             return res
-//                 .status(400)
-//                 .json({ success: false, message: "Invalid email address" });
-//         }
-
-//         if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
-//             return res.status(400).json({
-//                 success: false,
-//                 message:
-//                     "Password must be at least 8 characters and no more than 72 bytes",
-//             });
-//         }
-
-//         if (password !== confirmPassword) {
-//             return res
-//                 .status(400)
-//                 .json({ success: false, message: "Passwords do not match." });
-//         }
-
-//         const existingUser = await User.findOne({ where: { email: normalizedEmail } });
-//         if (existingUser) {
-//             return res
-//                 .status(409)
-//                 .json({ success: false, message: "Email is already registered." });
-//         }
-
-//         const defaultRole = await Role.findOne({
-//             where: { name: DEFAULT_ROLE, isActive: true },
-//         });
-//         if (!defaultRole) {
-//             return res.status(500).json({
-//                 success: false,
-//                 message: "Default customer role is not configured",
-//             });
-//         }
-
-//         const user = await User.create({
-//             firstName: firstName.trim(),
-//             lastName: lastName.trim(),
-//             email: normalizedEmail,
-//             password,
-//             isActive: true,
-//             roleId: defaultRole.id,
-//         });
-
-//         return res.status(201).json({
-//             success: true,
-//             message: "Account registered successfully",
-//             data: { user: safeUser(user) },
-//         });
-//     } catch (error) {
-//         if (error.name === "SequelizeUniqueConstraintError") {
-//             return res
-//                 .status(409)
-//                 .json({ success: false, message: "Email is already registered." });
-//         }
-//         console.error("Register error:", error);
-//         return res
-//             .status(500)
-//             .json({ success: false, message: "Internal server error" });
-//     }
-// };
 const register = async (req, res) => {
     try {
         const result = await sendRegisterOtpService(req.body);
@@ -214,7 +158,7 @@ const login = async (req, res) => {
         await user.save();
 
         const token = generateToken(user);
-
+        setAuthCookie(res, token, Boolean(req.body?.rememberMe));
         return res.status(200).json({
             success: true,
             message: "Login successful",
@@ -309,7 +253,7 @@ const getMe = async (req, res) => {
 const logout = async (req, res) => {
     try {
         await revokeToken(req.authToken, req.tokenExpiresAt);
-
+        clearAuthCookie(res);
         return res.status(200).json({
             success: true,
             message: "Logout successful",
@@ -352,6 +296,7 @@ const verifyRegisterOtp = async (req, res) => {
         const { userModel, roleId } = await verifyRegisterOtpService(req.body);
         const rolePermissions = await getRolePermissions(roleId);
         const token = generateToken(userModel);
+        setAuthCookie(res, token, false);
         return res.status(201).json({
             success: true,
             message: "Account verified and registered successfully",
@@ -380,7 +325,164 @@ const verifyRegisterOtp = async (req, res) => {
             .json({ success: false, message: "Internal server error" });
     }
 };
+// OAuth 2.0
+const googleLogin = async (req, res) => {
+    try {
+        const googleClient = new OAuth2Client(
+            process.env.GOOGLE_CLIENT_ID
+        );
+        const { credential } = req.body;
 
+        if (!credential) {
+            return res.status(400).json({
+                success: false,
+                message: "Google credential is required",
+            });
+        }
+
+        if (!process.env.GOOGLE_CLIENT_ID) {
+            return res.status(500).json({
+                success: false,
+                message: "Google authentication is not configured",
+            });
+        }
+
+        // 1. Verify Google ID token
+        const ticket = await googleClient.verifyIdToken({
+            idToken: credential,
+            audience: process.env.GOOGLE_CLIENT_ID,
+        });
+
+        const payload = ticket.getPayload();
+
+        if (
+            !payload?.sub ||
+            !payload.email ||
+            payload.email_verified !== true
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid or unverified Google account",
+            });
+        }
+
+        const googleId = payload.sub;
+        const normalizedEmail = payload.email.trim().toLowerCase();
+
+        // 2. Find account by Google ID first
+        let user = await User.unscoped().findOne({
+            where: { googleId },
+        });
+
+        // 3. If not found, find existing account by email
+        if (!user) {
+            user = await User.unscoped().findOne({
+                where: { email: normalizedEmail },
+            });
+
+            if (user) {
+                // Do not link an account already linked to another Google ID
+                if (user.googleId && user.googleId !== googleId) {
+                    return res.status(409).json({
+                        success: false,
+                        message: "This account is linked to another Google account",
+                    });
+                }
+
+                // Link Google to the existing verified-email account
+                user.googleId = googleId;
+                await user.save();
+            } else {
+                // 4. Create new customer account
+                const customerRole = await Role.findOne({
+                    where: { name: "customer" },
+                });
+
+                if (!customerRole || !customerRole.isActive) {
+                    return res.status(403).json({
+                        success: false,
+                        message: "Customer role is unavailable",
+                    });
+                }
+
+                user = await User.create({
+                    firstName: payload.given_name || "",
+                    lastName: payload.family_name || "",
+                    email: normalizedEmail,
+                    googleId,
+                    roleId: customerRole.id,
+                    isActive: true,
+                });
+            }
+        }
+
+        // 5. Check account status
+        if (!user.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: "Your account is inactive",
+            });
+        }
+
+        // 6. Load role
+        await user.reload({
+            include: [
+                {
+                    model: Role,
+                    as: "role",
+                    attributes: ["id", "name", "description", "isActive"],
+                },
+            ],
+        });
+
+        if (!user.role || !user.role.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: "Your role is inactive or unavailable",
+            });
+        }
+
+        // 7. Load role permissions
+        const rolePermissions = await getRolePermissions(user.role.id);
+
+        if (!rolePermissions || !rolePermissions.role.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: "Your role is inactive or unavailable",
+            });
+        }
+
+        // 8. Update last login
+        user.lastLoginAt = new Date();
+        await user.save();
+
+        // 9. Generate your existing authentication token
+        const token = generateToken(user);
+
+        // Google login uses the same cookie mechanism
+        setAuthCookie(res, token, Boolean(req.body?.rememberMe));
+
+        return res.status(200).json({
+            success: true,
+            message: "Google login successful",
+            data: {
+                token,
+                user: {
+                    ...safeUser(user),
+                    permissions: rolePermissions.permissions,
+                },
+            },
+        });
+
+    } catch (error) {
+        console.error("Google login error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+        });
+    }
+};
 module.exports = {
     sendRegisterOtp,
     verifyRegisterOtp,
@@ -388,4 +490,5 @@ module.exports = {
     login,
     getMe,
     logout,
+    googleLogin
 };

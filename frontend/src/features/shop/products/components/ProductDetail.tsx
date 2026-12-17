@@ -24,7 +24,7 @@ import type { Product } from "../types/product.types";
 import { useSimilarProducts } from "../hooks/useProducts";
 import { useCartStore } from "@/features/shop/cart/store/cart.store";
 import { toast } from "@/components/ui/toast";
-import { WishlistButton } from "../../../shop/wishlist/components/WishlistButton";
+import { WishlistButton } from "../../../wishlist/components/WishlistButton";
 
 const currencyFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",

@@ -10,6 +10,7 @@ const {
   getMe,
   logout,
   verifyRegisterOtp,
+  googleLogin,
 } = require("../../controllers/auth/authController");
 
 const authenticate = require("../../middleware/authMiddleware");
@@ -23,6 +24,7 @@ const {
   sendRegisterOtpLimiter,
   verifyRegisterOtpLimiter,
 } = require("../../middleware/rateLimiters");
+const { refreshToken } = require("../../controllers/auth/refreshController");
 
 // Registration: validate input and send OTP
 router.post(
@@ -45,9 +47,11 @@ router.post(
   checkLoginLockout,
   login
 );
-
+// OAuth
+router.post("/google", googleLogin);
 // Authenticated user
 router.get("/me", authenticate, getMe);
 router.post("/logout", authenticate, logout);
-
+// Refresh
+router.post("/refresh", refreshToken);
 module.exports = router;

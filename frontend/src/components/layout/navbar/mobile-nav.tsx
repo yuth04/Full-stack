@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { name: "Home", href: "/", icon: Home },
   { name: "Products", href: "/products", icon: ShoppingBag },
   { name: "Categories", href: "/categories", icon: LayoutGrid },
-  { name: "User", href: "/user", icon: User },
+  { name: "Profile", href: "/profile", icon: User },
 ];
 
 export function MobileNav() {
