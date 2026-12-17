@@ -7,10 +7,15 @@ module.exports = {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
-      product_id: {
-        type: Sequelize.INTEGER
+      productId: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+        unique: true,
+        references: { model: 'Products', key: 'id' },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
       },
       processor: {
         type: Sequelize.STRING(150),
@@ -32,7 +37,7 @@ module.exports = {
         type: Sequelize.STRING(150),
         allowNull: true,
       },
-      display_size: {
+      displaySize: {
         type: Sequelize.STRING(50),
         allowNull: true,
       },
@@ -40,7 +45,7 @@ module.exports = {
         type: Sequelize.STRING(100),
         allowNull: true,
       },
-      refresh_rate: {
+      refreshRate: {
         type: Sequelize.STRING(50),
         allowNull: true,
       },
@@ -48,7 +53,7 @@ module.exports = {
         type: Sequelize.STRING(100),
         allowNull: true,
       },
-      operating_system: {
+      operatingSystem: {
         type: Sequelize.STRING(100),
         allowNull: true,
       },
@@ -58,15 +63,16 @@ module.exports = {
       },
       createdAt: {
         allowNull: false,
-        type: Sequelize.DATE
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: Sequelize.DATE
-      }
+        type: Sequelize.DATE,
+      },
     });
   },
-  async down(queryInterface, Sequelize) {
+
+  async down(queryInterface) {
     await queryInterface.dropTable('LaptopSpecifications');
-  }
+  },
 };

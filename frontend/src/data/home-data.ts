@@ -1,0 +1,95 @@
+import { Truck, ShieldCheck, Headphones, RotateCcw } from "lucide-react";
+
+export const popularPhones = [
+  {
+    id: 1,
+    name: "iPhone 16 Pro",
+    specs: "256GB · Titanium",
+    price: 1199,
+    rating: 4.9,
+    reviews: 230,
+    image: "/products/iphone-16-pro.jpg",
+    isBestSeller: true,
+  },
+  {
+    id: 2,
+    name: "Samsung Galaxy S24",
+    specs: "256GB · Phantom Black",
+    price: 999,
+    rating: 4.8,
+    reviews: 184,
+    image: "/products/samsung-s24.jpg",
+  },
+  {
+    id: 3,
+    name: "Google Pixel 9",
+    specs: "128GB · Obsidian",
+    price: 799,
+    rating: 4.7,
+    reviews: 156,
+    image: "/products/pixel-9.jpg",
+  },
+  {
+    id: 4,
+    name: "OnePlus 12",
+    specs: "256GB · Green",
+    price: 899,
+    rating: 4.6,
+    reviews: 96,
+    image: "/products/oneplus-12.jpg",
+  },
+];
+
+export const bestDeals = [
+  {
+    id: 5,
+    name: "iPhone 15",
+    specs: "128GB · Blue",
+    price: 849,
+    oldPrice: 999,
+    rating: 4.7,
+    reviews: 230,
+    image: "/products/iphone-15.jpg",
+    discount: 15,
+  },
+  {
+    id: 6,
+    name: "Samsung Galaxy S23",
+    specs: "128GB · Lavender",
+    price: 719,
+    oldPrice: 899,
+    rating: 4.6,
+    reviews: 184,
+    image: "/products/samsung-s23.jpg",
+    discount: 20,
+  },
+  {
+    id: 7,
+    name: "Google Pixel 8",
+    specs: "128GB · Hazel",
+    price: 719,
+    oldPrice: 899,
+    rating: 4.6,
+    reviews: 156,
+    image: "/products/pixel-8.jpg",
+    discount: 20,
+  },
+  {
+    id: 8,
+    name: "OnePlus Nord 3",
+    specs: "256GB · Black",
+    price: 599,
+    oldPrice: 799,
+    rating: 4.5,
+    reviews: 96,
+    image: "/products/oneplus-nord-3.jpg",
+    discount: 25,
+  },
+];
+
+export const features = [
+  { icon: Truck, title: "Free Shipping", desc: "On orders over $50" },
+  { icon: ShieldCheck, title: "Secure Payment", desc: "100% secure" },
+  { icon: Headphones, title: "24/7 Support", desc: "We're here to help" },
+  { icon: RotateCcw, title: "Easy Returns", desc: "30-day policy" },
+];

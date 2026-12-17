@@ -1,117 +1,111 @@
 'use strict';
-const {
-  Model
-} = require('sequelize');
+const { Model } = require('sequelize');
+const { formatPhnomPenh } = require('../utils/formatDate');
+const { findAvailableSlug } = require('../utils/slug');
+
 module.exports = (sequelize, DataTypes) => {
   class Product extends Model {
-    /**
-     * Helper method for defining associations.
-     * This method is not a part of Sequelize lifecycle.
-     * The `models/index` file will call this method automatically.
-     */
+    toJSON() {
+      const data = super.toJSON();
+      delete data.slug;
+      return data;
+    }
+
     static associate(models) {
-      // category
       Product.belongsTo(models.Category, {
-        foreignKey: "category_id",
-
+        foreignKey: 'categoryId',
+        as: 'category',
       });
-      // brand
       Product.belongsTo(models.Brand, {
-        foreignKey: "brand_id",
-
+        foreignKey: 'brandId',
+        as: 'brand',
       });
-      // variant
       Product.hasMany(models.ProductVariant, {
-        foreignKey: "product_id", as: "product"
+        foreignKey: 'productId',
+        as: 'variants',
       });
-      // LaptopSpecification
       Product.hasOne(models.LaptopSpecification, {
-        foreignKey: 'product_id',
+        foreignKey: 'productId',
         as: 'laptopSpecification',
       });
-      // image
       Product.hasMany(models.ProductImage, {
-        foreignKey: 'product_id',
+        foreignKey: 'productId',
         as: 'images',
       });
-      // ProductSerialNumber
       Product.hasMany(models.ProductSerialNumber, {
-        foreignKey: 'product_id',
+        foreignKey: 'productId',
         as: 'serialNumbers',
       });
-      // InventoryBatch
       Product.hasMany(models.InventoryBatch, {
-        foreignKey: 'product_id', as: 'batches'
+        foreignKey: 'productId',
+        as: 'batches',
+      });
+      Product.hasMany(models.InventoryBalance, {
+        foreignKey: 'productId',
+        as: 'inventoryBalances',
+      });
+      // Product has many order items
+      Product.hasMany(models.OrderItem, {
+        foreignKey: "productId",
+        as: "orderItems",
       });
     }
   }
-  Product.init({
-    productName: DataTypes.STRING,
-    sku: {
-      type: DataTypes.STRING,
-      allowNull: true,
-      unique: true,
-    },
-    category_id: DataTypes.INTEGER,
-    brand_id: DataTypes.INTEGER,
-    description: DataTypes.STRING,
-    price: DataTypes.DECIMAL,
-    qty: DataTypes.INTEGER,
-    isActive: DataTypes.BOOLEAN,
-    image: DataTypes.STRING,
-    createdAt: {
-      type: DataTypes.DATE,
-      get() {
-        const raw = this.getDataValue("createdAt");
 
-        if (!raw) return null;
-
-        const date = new Date(raw);
-
-        const parts = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Phnom_Penh",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "numeric",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: true,
-        }).formatToParts(date);
-
-        const get = (type) => parts.find((p) => p.type === type)?.value;
-
-        return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} ${get("dayPeriod").toUpperCase()}`;
+  Product.init(
+    {
+      productName: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      slug: {
+        type: DataTypes.STRING(200),
+        allowNull: false,
+        unique: true,
+      },
+      categoryId: DataTypes.INTEGER,
+      brandId: DataTypes.INTEGER,
+      description: DataTypes.TEXT,
+      price: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: false,
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: true,
+      },
+      image: DataTypes.STRING,
+      createdAt: {
+        type: DataTypes.DATE,
+        get() { return formatPhnomPenh(this.getDataValue('createdAt')); },
+      },
+      updatedAt: {
+        type: DataTypes.DATE,
+        get() { return formatPhnomPenh(this.getDataValue('updatedAt')); },
       },
     },
-    updatedAt: {
-      type: DataTypes.DATE,
-      get() {
-        const raw = this.getDataValue("createdAt");
+    {
+      sequelize,
+      modelName: 'Product',
+      tableName: 'Products',
+    }
+  );
 
-        if (!raw) return null;
-
-        const date = new Date(raw);
-
-        const parts = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Phnom_Penh",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "numeric",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: true,
-        }).formatToParts(date);
-
-        const get = (type) => parts.find((p) => p.type === type)?.value;
-
-        return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} ${get("dayPeriod").toUpperCase()}`;
-      },
-    },
-  }, {
-    sequelize,
-    modelName: 'Product',
+  Product.addHook('beforeValidate', 'generateProductSlug', async (product, options) => {
+    if (
+      product.isNewRecord &&
+      !product.slug &&
+      typeof product.productName === 'string' &&
+      product.productName.trim()
+    ) {
+      product.slug = await findAvailableSlug({
+        model: Product,
+        value: product.productName,
+        transaction: options.transaction,
+        fallback: 'product',
+      });
+    }
   });
+
   return Product;
 };

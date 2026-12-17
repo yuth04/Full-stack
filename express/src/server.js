@@ -1,44 +1,29 @@
-const express = require('express');
-const cors = require('cors');
-const sequelize = require('../config/database');
-const { connectRedis } = require('../config/redis');
+"use strict";
+require("dotenv").config(); 
+const express = require("express");
 const path = require("path");
-const app = express();
-const PORT = process.env.PORT;
-const productRoutes = require('./routes/product.route')
-const categoryRoutes = require('./routes/category.route')
-const brandRoutes = require("./routes/brand.route");
-const variantRoutes = require("./routes/productVariant.route");
-const laptopSpecificationRoutes = require("./routes/laptopSpecification.route");
+const sequelize = require("../config/database");
+const { connectRedis } = require("../config/redis");
+const apiCors = require("./middleware/apiCors");
 
-// cors origin
-app.use(cors({
-    origin: 'http://localhost:3000',
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+const app = express();
+const PORT = process.env.PORT || 3001;
+app.use(apiCors);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(
-    "/uploads",
-    express.static(path.join(__dirname, "./uploads"))
-);
-// Health
-app.get('/', (req, res) => {
-    return res.status(200).json({
-        message: "API is running"
-    });
+
+// Static uploads
+app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
+
+// Health check (public)
+app.get("/", (req, res) => {
+    return res.status(200).json({ success: true, message: "API is running" });
 });
-// Product routes
-app.use('/api/v1/products', productRoutes);
-// Category routes
-app.use('/api/v1/categories', categoryRoutes);
-// Brand routes
-app.use("/api/v1/brands", brandRoutes);
-//  Variant routes
-app.use("/api/v1/variants",variantRoutes);
-// Specification routes
-app.use("/api/v1/laptop-specifications", laptopSpecificationRoutes);
+
+// All API routes (public + protected) live in routes/index.js
+app.use("/api/v1", require("./middleware/developerTelemetry"));
+app.use("/api/v1", require("./routes"));
+
 // 404 handler
 app.use((req, res) => {
     return res.status(404).json({
@@ -46,21 +31,25 @@ app.use((req, res) => {
         message: "API endpoint not found.",
     });
 });
+
+// Start server
 const startServer = async () => {
     try {
         await sequelize.authenticate();
-        console.log('Database connection established successfully.');
+        console.log("Database connection established successfully.");
 
         await connectRedis();
-        console.log('Redis connected.');
+        console.log("Redis connected.");
 
         app.listen(PORT, () => {
             console.log(`Server running at http://localhost:${PORT}`);
         });
     } catch (error) {
-        console.error('Failed to start server:', error);
+        console.error("Failed to start server:", error);
         process.exit(1);
     }
 };
 
 startServer();
+
+module.exports = app;

@@ -7,41 +7,48 @@ module.exports = {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
-      product_id: {
+      productId: {
         type: Sequelize.INTEGER,
         allowNull: false,
-        unique: true,
-        references: {
-          model: 'Products',
-          key: 'id'
-        },
+        references: { model: 'Products', key: 'id' },
         onUpdate: 'CASCADE',
-        onDelete: 'CASCADE'
+        onDelete: 'RESTRICT',
       },
-      variant_id: {
+      variantId: {
         type: Sequelize.INTEGER,
         allowNull: false,
-        unique: true,
-        references: {
-          model: 'ProductVariants',
-          key: 'id'
-        },
+        references: { model: 'ProductVariants', key: 'id' },
         onUpdate: 'CASCADE',
-        onDelete: 'CASCADE'
+        onDelete: 'RESTRICT',
+      },
+      serialNumber: {
+        type: Sequelize.STRING(150),
+        allowNull: false,
+        unique: true,
+      },
+      status: {
+        type: Sequelize.STRING(30),
+        allowNull: false,
+        defaultValue: 'in_stock', // in_stock | sold | returned | defective
       },
       createdAt: {
         allowNull: false,
-        type: Sequelize.DATE
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: Sequelize.DATE
-      }
+        type: Sequelize.DATE,
+      },
     });
+
+    await queryInterface.addIndex('ProductSerialNumbers', ['productId']);
+    await queryInterface.addIndex('ProductSerialNumbers', ['variantId']);
+    await queryInterface.addIndex('ProductSerialNumbers', ['status']);
   },
-  async down(queryInterface, Sequelize) {
+
+  async down(queryInterface) {
     await queryInterface.dropTable('ProductSerialNumbers');
-  }
+  },
 };

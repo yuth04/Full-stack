@@ -12,7 +12,7 @@ module.exports = {
         type: Sequelize.INTEGER,
       },
 
-      product_id: {
+      productId: {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
@@ -23,7 +23,7 @@ module.exports = {
         onDelete: 'RESTRICT',
       },
 
-      variant_name: {
+      variantName: {
         type: Sequelize.STRING(150),
         allowNull: false,
       },
@@ -33,18 +33,18 @@ module.exports = {
         allowNull: true,
         unique: true,
       },
-      cost_price: {
+      costPrice: {
         type: Sequelize.DECIMAL(12, 2),
         allowNull: false,
         defaultValue: 0,
       },
 
-      selling_price: {
+      sellingPrice: {
         type: Sequelize.DECIMAL(12, 2),
         allowNull: false,
       },
 
-      is_active: {
+      isActive: {
         type: Sequelize.BOOLEAN,
         allowNull: false,
         defaultValue: true,

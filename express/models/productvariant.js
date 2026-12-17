@@ -1,39 +1,40 @@
 'use strict';
 const { Model } = require('sequelize');
+const { formatPhnomPenh } = require('../utils/formatDate');
 
 module.exports = (sequelize, DataTypes) => {
   class ProductVariant extends Model {
     static associate(models) {
-      // product
       ProductVariant.belongsTo(models.Product, {
-        foreignKey: 'product_id',
+        foreignKey: 'productId',
         as: 'product',
       });
-      // ProductSerialNumber
       ProductVariant.hasMany(models.ProductSerialNumber, {
-        foreignKey: 'variant_id',
+        foreignKey: 'variantId',
         as: 'serialNumbers',
       });
-      // InventoryBatch
       ProductVariant.hasMany(models.InventoryBatch, {
-        foreignKey: 'variant_id', as: 'batches'
+        foreignKey: 'variantId',
+        as: 'batches',
+      });
+      ProductVariant.hasMany(models.InventoryBalance, {
+        foreignKey: 'variantId',
+        as: 'inventoryBalances',
+      });
+      ProductVariant.hasMany(models.OrderItem, {
+        foreignKey: "variantId",
+        as: "orderItems",
       });
     }
   }
 
   ProductVariant.init(
     {
-      product_id: {
+      productId: {
         type: DataTypes.INTEGER,
         allowNull: false,
-        references: {
-          model: 'Products',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT',
       },
-      variant_name: {
+      variantName: {
         type: DataTypes.STRING(150),
         allowNull: false,
       },
@@ -42,69 +43,27 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         unique: true,
       },
-      cost_price: {
+      costPrice: {
         type: DataTypes.DECIMAL(12, 2),
         allowNull: false,
         defaultValue: 0,
       },
-      selling_price: {
+      sellingPrice: {
         type: DataTypes.DECIMAL(12, 2),
         allowNull: false,
       },
-      is_active: {
+      isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: false,
         defaultValue: true,
       },
       createdAt: {
         type: DataTypes.DATE,
-        get() {
-          const raw = this.getDataValue("createdAt");
-
-          if (!raw) return null;
-
-          const date = new Date(raw);
-
-          const parts = new Intl.DateTimeFormat("en-CA", {
-            timeZone: "Asia/Phnom_Penh",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "numeric",
-            minute: "2-digit",
-            second: "2-digit",
-            hour12: true,
-          }).formatToParts(date);
-
-          const get = (type) => parts.find((p) => p.type === type)?.value;
-
-          return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} ${get("dayPeriod").toUpperCase()}`;
-        },
+        get() { return formatPhnomPenh(this.getDataValue('createdAt')); },
       },
       updatedAt: {
         type: DataTypes.DATE,
-        get() {
-          const raw = this.getDataValue("createdAt");
-
-          if (!raw) return null;
-
-          const date = new Date(raw);
-
-          const parts = new Intl.DateTimeFormat("en-CA", {
-            timeZone: "Asia/Phnom_Penh",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "numeric",
-            minute: "2-digit",
-            second: "2-digit",
-            hour12: true,
-          }).formatToParts(date);
-
-          const get = (type) => parts.find((p) => p.type === type)?.value;
-
-          return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} ${get("dayPeriod").toUpperCase()}`;
-        },
+        get() { return formatPhnomPenh(this.getDataValue('updatedAt')); },
       },
     },
     {

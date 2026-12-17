@@ -1,11 +1,12 @@
 'use strict';
 const { Model } = require('sequelize');
+const { formatPhnomPenh } = require('../utils/formatDate');
 
 module.exports = (sequelize, DataTypes) => {
   class ProductImage extends Model {
     static associate(models) {
       ProductImage.belongsTo(models.Product, {
-        foreignKey: 'product_id',
+        foreignKey: 'productId',
         as: 'product',
       });
     }
@@ -13,24 +14,16 @@ module.exports = (sequelize, DataTypes) => {
 
   ProductImage.init(
     {
-      product_id: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        unique: true, // see note below: this probably shouldn't be here
-        references: {
-          model: 'Products',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
+      productId: { type: DataTypes.INTEGER, allowNull: false },
+      imageUrl: { type: DataTypes.STRING(500), allowNull: false },
+      isPrimary: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      createdAt: {
+        type: DataTypes.DATE,
+        get() { return formatPhnomPenh(this.getDataValue('createdAt')); },
       },
-      image_url: {
-        type: DataTypes.STRING(500),
-        allowNull: true,
-      },
-      is_primary: {
-        type: DataTypes.BOOLEAN,
-        allowNull: true, // migration has no default or allowNull set
+      updatedAt: {
+        type: DataTypes.DATE,
+        get() { return formatPhnomPenh(this.getDataValue('updatedAt')); },
       },
     },
     {

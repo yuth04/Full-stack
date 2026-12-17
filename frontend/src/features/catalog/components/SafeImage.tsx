@@ -1,0 +1,23 @@
+"use client";
+
+import Image, { type ImageProps } from "next/image";
+import { useState } from "react";
+
+export function SafeImage({
+  src,
+  alt,
+  fallbackText,
+  ...props
+}: ImageProps & { fallbackText?: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-muted text-xs font-bold text-muted-foreground">
+        {(fallbackText ?? alt ?? "?").slice(0, 2).toUpperCase()}
+      </div>
+    );
+  }
+
+  return <Image src={src} alt={alt} onError={() => setFailed(true)} {...props} />;
+}

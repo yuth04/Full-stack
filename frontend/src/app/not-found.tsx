@@ -1,60 +1,78 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "framer-motion";
+import { ArrowLeft, Ghost } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Compass, Home, Search, HelpCircle } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-6 py-12 text-center">
-      {/* Decorative Background Elements */}
-      <div className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center">
-        <div className="h-[350px] w-[350px] rounded-full bg-primary/10 blur-[120px]" />
-      </div>
+    <div className="relative flex min-h-[80vh] flex-col items-center justify-center overflow-hidden px-4 text-center">
+      {/* Subtle background glow */}
+      <div className="absolute top-1/2 left-1/2 -z-10 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/20 blur-[100px] sm:h-[500px] sm:w-[500px]" />
 
-      <div className="w-full max-w-md">
-        {/* Floating 404 Badge */}
-        <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-muted/50 p-4 shadow-inner outline outline-1 outline-border/50 backdrop-blur-sm">
-          <span className="text-4xl font-extrabold tracking-tighter text-primary">
-            404
-          </span>
-        </div>
+      {/* Floating Ghost Icon */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: [0, -10, 0] }}
+        transition={{
+          opacity: { duration: 0.5 },
+          y: { duration: 4, repeat: Infinity, ease: "easeInOut" },
+        }}
+        className="mb-8 rounded-full bg-muted p-6 shadow-sm"
+      >
+        <Ghost className="size-12 text-muted-foreground" />
+      </motion.div>
 
-        {/* Header Content */}
-        <p className="text-xs font-semibold tracking-widest text-primary uppercase">
-          Lost in Space
-        </p>
-        
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+      {/* 404 Text */}
+      <motion.h1
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, delay: 0.2 }}
+        className="bg-gradient-to-br from-foreground to-foreground/50 bg-clip-text text-7xl font-extrabold tracking-tighter text-transparent sm:text-9xl"
+      >
+        404
+      </motion.h1>
+
+      {/* Text Content */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.3 }}
+        className="mt-4 max-w-md space-y-4"
+      >
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Page not found
-        </h1>
-
-        <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-          Sorry, we couldn&apos;t find the page you&apos;re looking for. It might have been moved, deleted, or perhaps the URL was mistyped.
+        </h2>
+        <p className="text-muted-foreground">
+          Sorry, we couldn't find the page you're looking for. It might have
+          been moved, deleted, or never existed.
         </p>
+      </motion.div>
 
-        {/* Primary Actions */}
-        <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => window.history.back()}
-            className="w-full sm:w-auto"
-          >
-            <ArrowLeft className="mr-2 size-4" />
-            Go back
-          </Button>
+      {/* Action Buttons */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.4 }}
+        className="mt-8 flex flex-col gap-4 sm:flex-row"
+      >
+        {/* FIX: Replaced Button asChild with a Link styled as a button */}
+        <Link
+          href="/"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+        >
+          <ArrowLeft className="size-4" />
+          Back to Home
+        </Link>
 
-          <Button asChild size="lg" className="w-full sm:w-auto shadow-sm">
-            <Link className="flex" href="/dashboard">
-              <Home className="mr-2 size-4" />
-              Back to Dashboard
-            </Link>
-          </Button>
-        </div>
-
-
-      </div>
-    </main>
+        <Link
+          href="/products"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-input bg-background px-8 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+        >
+          Browse Products
+        </Link>
+      </motion.div>
+    </div>
   );
 }

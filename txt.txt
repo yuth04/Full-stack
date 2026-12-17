@@ -1,0 +1,9 @@
+Phase	Implementation	Status
+1	Project structure and setup	Previous step
+2	Homepage and product catalog	Next
+3	Shopping cart and cart persistence	Upcoming
+4	Customer authentication and profile	Upcoming
+5	Checkout and address management	Upcoming
+6	Payment integration	Upcoming
+7	Order history and tracking	Upcoming
+8	SEO, performance and deployment	Upcoming

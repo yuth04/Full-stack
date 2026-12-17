@@ -7,37 +7,38 @@ module.exports = {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
-      product_id: {
+      productId: {
         type: Sequelize.INTEGER,
         allowNull: false,
-        unique: true, 
-        references: {
-          model: 'Products', 
-          key: 'id'
-        },
+        references: { model: 'Products', key: 'id' },
         onUpdate: 'CASCADE',
-        onDelete: 'CASCADE'
+        onDelete: 'CASCADE',
       },
-      image_url: {
+      imageUrl: {
         type: Sequelize.STRING(500),
-        allowNull: true
+        allowNull: false,
       },
-      is_primary: {
-        type: Sequelize.BOOLEAN
+      isPrimary: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
       },
       createdAt: {
         allowNull: false,
-        type: Sequelize.DATE
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: Sequelize.DATE
-      }
+        type: Sequelize.DATE,
+      },
     });
+
+    await queryInterface.addIndex('ProductImages', ['productId']);
   },
-  async down(queryInterface, Sequelize) {
+
+  async down(queryInterface) {
     await queryInterface.dropTable('ProductImages');
-  }
+  },
 };

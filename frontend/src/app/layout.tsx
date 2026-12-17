@@ -1,36 +1,40 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Navbar } from "@/components/layout/navbar";
 import { ThemeProvider } from "@/components/provider/theme-provider";
-import { Toaster } from "sonner";
-import QueryProvider from "@/providers/query-provider";
-import { cookies } from "next/headers";
+import { QueryProvider } from "@/components/provider/query-provider";
+import { Toaster } from "@/components/ui/toast";
+import { SmoothScroll } from "@/components/provider/SmoothScrollProvider";
 
 export const metadata: Metadata = {
-  title: {
-    default: "VENDO POS",
-    template: "%s | VENDO POS",
-  },
-  description: "VENDO POS product management and business analytics",
+  title: "VENDO | Premium Electronics",
+  description: "Shop the latest laptops, phones, and accessories.",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen antialiased">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <QueryProvider>{children}</QueryProvider>
-
-          <Toaster position="top-center" richColors  />
-        </ThemeProvider>
+      <body className="min-h-screen bg-background text-foreground antialiased">
+        <SmoothScroll>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <QueryProvider>
+              <Navbar />
+              <main className="min-h-[calc(100vh-4rem)] pb-16 lg:pb-0">
+                {children}
+              </main>
+              <Toaster />
+            </QueryProvider>
+          </ThemeProvider>
+        </SmoothScroll>
       </body>
     </html>
   );

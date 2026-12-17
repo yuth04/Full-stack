@@ -1,131 +1,113 @@
 'use strict';
 const { Model } = require('sequelize');
+const { formatPhnomPenh } = require('../utils/formatDate');
 
 module.exports = (sequelize, DataTypes) => {
   class InventoryBatch extends Model {
     static associate(models) {
       InventoryBatch.belongsTo(models.Product, {
-        foreignKey: 'product_id',
+        foreignKey: 'productId',
         as: 'product',
       });
       InventoryBatch.belongsTo(models.ProductVariant, {
-        foreignKey: 'variant_id',
+        foreignKey: 'variantId',
         as: 'variant',
       });
-      InventoryBatch.belongsTo(models.PurchaseItem, {
-        foreignKey: 'purchase_item_id',
-        as: 'purchaseItem',
+      InventoryBatch.belongsTo(models.Warehouse, {
+        foreignKey: 'warehouseId',
+        as: 'warehouse',
       });
-
+      InventoryBatch.belongsTo(models.WarehouseLocation, {
+        foreignKey: 'locationId',
+        as: 'location',
+      });
+      InventoryBatch.hasMany(models.InventoryLedger, {
+        foreignKey: 'batchId',
+        as: 'ledgerEntries',
+      });
     }
   }
 
   InventoryBatch.init(
     {
-      product_id: {
+      productId: {
         type: DataTypes.INTEGER,
         allowNull: false,
-        references: { model: 'Products', key: 'id' },
-        onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT',
       },
-      variant_id: {
+      variantId: {
         type: DataTypes.INTEGER,
         allowNull: true,
-        references: { model: 'ProductVariants', key: 'id' },
-        onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT',
       },
-      purchase_item_id: {
+      warehouseId: {
         type: DataTypes.INTEGER,
         allowNull: false,
+      },
+      locationId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+      supplierId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+      receiptItemId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+      expiryDate: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+      },
+      status: {
+        type: DataTypes.STRING(30),
+        allowNull: false,
+        defaultValue: 'ACTIVE',
+      },
+      batchNumber: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
         unique: true,
-        references: { model: 'PurchaseItems', key: 'id' },
-        onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT',
       },
-      quantity_received: {
+      quantityReceived: {
         type: DataTypes.INTEGER,
         allowNull: false,
-        defaultValue: 0,
         validate: { min: 0 },
       },
-      quantity_remaining: {
+      quantityRemaining: {
         type: DataTypes.INTEGER,
         allowNull: false,
-        defaultValue: 0,
-        validate: { min: 0 },
+        validate: {
+          min: 0,
+          isNoGreaterThanReceived(value) {
+            if (value > this.quantityReceived) {
+              throw new Error('quantityRemaining cannot exceed quantityReceived');
+            }
+          },
+        },
       },
-      unit_cost: {
+      costPrice: {
         type: DataTypes.DECIMAL(12, 2),
         allowNull: false,
+        defaultValue: 0,
       },
-      received_at: {
+      receivedAt: {
         type: DataTypes.DATE,
         allowNull: false,
+        defaultValue: DataTypes.NOW,
       },
-          createdAt: {
-      type: DataTypes.DATE,
-      get() {
-        const raw = this.getDataValue("createdAt");
-
-        if (!raw) return null;
-
-        const date = new Date(raw);
-
-        const parts = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Phnom_Penh",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "numeric",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: true,
-        }).formatToParts(date);
-
-        const get = (type) => parts.find((p) => p.type === type)?.value;
-
-        return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} ${get("dayPeriod").toUpperCase()}`;
+      createdAt: {
+        type: DataTypes.DATE,
+        get() { return formatPhnomPenh(this.getDataValue('createdAt')); },
       },
-    },
-    updatedAt: {
-      type: DataTypes.DATE,
-      get() {
-        const raw = this.getDataValue("createdAt");
-
-        if (!raw) return null;
-
-        const date = new Date(raw);
-
-        const parts = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Phnom_Penh",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "numeric",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: true,
-        }).formatToParts(date);
-
-        const get = (type) => parts.find((p) => p.type === type)?.value;
-
-        return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} ${get("dayPeriod").toUpperCase()}`;
+      updatedAt: {
+        type: DataTypes.DATE,
+        get() { return formatPhnomPenh(this.getDataValue('updatedAt')); },
       },
-    },
     },
     {
       sequelize,
       modelName: 'InventoryBatch',
       tableName: 'InventoryBatches',
-      validate: {
-        remainingNotAboveReceived() {
-          if (this.quantity_remaining > this.quantity_received) {
-            throw new Error('quantity_remaining cannot exceed quantity_received');
-          }
-        },
-      },
     }
   );
 

@@ -1,49 +1,34 @@
 'use strict';
 const { Model } = require('sequelize');
+const { formatPhnomPenh } = require('../utils/formatDate');
 
 module.exports = (sequelize, DataTypes) => {
   class ProductSerialNumber extends Model {
     static associate(models) {
-      // Product
       ProductSerialNumber.belongsTo(models.Product, {
-        foreignKey: 'product_id',
+        foreignKey: 'productId',
         as: 'product',
       });
-      // ProductVariant
       ProductSerialNumber.belongsTo(models.ProductVariant, {
-        foreignKey: 'variant_id',
+        foreignKey: 'variantId',
         as: 'variant',
-      });
-      // Warranty
-      ProductSerialNumber.hasMany(models.Warranty, {
-        foreignKey: 'serial_number_id', as: 'warranties'
       });
     }
   }
 
   ProductSerialNumber.init(
     {
-      product_id: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        unique: true, // see note below: this is almost certainly wrong
-        references: {
-          model: 'Products',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
+      productId: { type: DataTypes.INTEGER, allowNull: false },
+      variantId: { type: DataTypes.INTEGER, allowNull: false },
+      serialNumber: { type: DataTypes.STRING(150), allowNull: false, unique: true },
+      status: { type: DataTypes.STRING(30), allowNull: false, defaultValue: 'in_stock' },
+      createdAt: {
+        type: DataTypes.DATE,
+        get() { return formatPhnomPenh(this.getDataValue('createdAt')); },
       },
-      variant_id: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        unique: true, // see note below: this is almost certainly wrong
-        references: {
-          model: 'ProductVariants',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
+      updatedAt: {
+        type: DataTypes.DATE,
+        get() { return formatPhnomPenh(this.getDataValue('updatedAt')); },
       },
     },
     {
