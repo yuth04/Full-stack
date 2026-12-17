@@ -9,7 +9,7 @@ A full-stack order management application built with **Next.js and Express.js**.
 - Search orders by order ID or customer information.
 - Filter orders by status and date.
 - Paginated order listing.
-- View detailed order information, including purchased items and totals.
+- View detailed order information, including purchased items and order totals.
 
 ### Order Tracking
 - Track order progress through a visual timeline.
@@ -22,7 +22,7 @@ A full-stack order management application built with **Next.js and Express.js**.
 - View order status history and progress.
 
 ### Payment Management
-- View payment method and payment information.
+- View payment methods and payment information.
 - Manage payment statuses:
   - Unpaid
   - Paid
@@ -50,26 +50,27 @@ A full-stack order management application built with **Next.js and Express.js**.
 ### Backend (`/express`)
 - Node.js
 - Express.js
-- Sequelize
+- Sequelize ORM
 - REST API
 - Redis Cache
 - PostgreSQL
+
 ## Project Structure
 
 ```text
 .
-├── express/              # Express.js backend
+├── express/                 # Express.js backend
 │   ├── src/
 │   ├── .env.example
 │   └── package.json
 │
-├── frontend/             # Next.js frontend
+├── frontend/                # Next.js frontend
 │   ├── src/
 │   ├── public/
 │   ├── .env.example
 │   └── package.json
 │
-├
+├── LICENSE
 └── README.md
 ```
 
@@ -82,7 +83,8 @@ Make sure you have installed:
 - [Node.js](https://nodejs.org/) 18 or later
 - npm
 - Git
-- A configured database (if required by your backend)
+- PostgreSQL
+- Redis
 
 ### 1. Clone the Repository
 
@@ -142,7 +144,7 @@ Visit:
 http://localhost:3000
 ```
 
-Make sure your Express backend is running before using the application.
+Make sure your Express backend, PostgreSQL database, and Redis service are running before using the application.
 
 ## Environment Variables
 
@@ -153,7 +155,8 @@ Create environment files using the provided examples.
 | Variable | Description |
 |---|---|
 | `PORT` | Backend server port |
-| `DATABASE_URL` | Database connection string |
+| `DATABASE_URL` | PostgreSQL connection string |
+| Redis variables | Redis connection configuration |
 
 ### Frontend (`frontend/.env.local`)
 
@@ -163,7 +166,7 @@ Create environment files using the provided examples.
 
 Update these variables according to your actual project configuration.
 
-**Security:** Never commit real API keys, database credentials, or passwords to Git.
+**Security:** Never commit real API keys, database credentials, passwords, or secret tokens to Git.
 
 ## Available Scripts
 
@@ -227,8 +230,6 @@ Contributions are welcome!
    ```
 
 4. Open a Pull Request.
-
-## License
 
 ## License
 
