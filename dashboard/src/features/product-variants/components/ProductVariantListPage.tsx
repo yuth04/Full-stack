@@ -6,7 +6,7 @@ import {
   getCoreRowModel,
   getFilteredRowModel,
   useReactTable,
-  type GlobalFilterFn,
+  type FilterFn,
 } from "@tanstack/react-table";
 import { Boxes, PackageCheck, PackagePlus, RefreshCw } from "lucide-react";
 
@@ -37,12 +37,12 @@ import { usePermissions } from "@/features/auth/hooks/usePermissions";
 
 const PAGE_SIZE = 10;
 
-const variantSearch: GlobalFilterFn<ProductVariant> = (
+const variantSearch: FilterFn<ProductVariant> = (
   row,
   _columnId,
   filterValue,
 ) => {
-  const search = String(filterValue).trim().toLowerCase();
+  const search = String(filterValue ?? "").trim().toLowerCase();
   if (!search) return true;
 
   const variant = row.original;
@@ -87,7 +87,7 @@ export function ProductVariantListPage() {
 
   const { data, isLoading, isError, error, isFetching, isPlaceholderData, refetch } =
     useProductVariantPage(page, PAGE_SIZE);
-  const variants = data?.data ?? [];
+  const variants = React.useMemo(() => data?.data ?? [], [data?.data]);
   const totalPages = Math.max(data?.pagination.last_page ?? 1, 1);
 
   React.useEffect(() => {

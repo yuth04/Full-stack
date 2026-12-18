@@ -54,7 +54,11 @@ interface ActivityItem {
 const allActivities: ActivityItem[] = [
   {
     id: "ORD-7352",
-    user: { name: "Olivia Martin", email: "olivia.martin@email.com", initials: "OM" },
+    user: {
+      name: "Olivia Martin",
+      email: "olivia.martin@email.com",
+      initials: "OM",
+    },
     action: "Purchased Pro License",
     amount: "+$1,999.00",
     status: "Completed",
@@ -62,7 +66,11 @@ const allActivities: ActivityItem[] = [
   },
   {
     id: "ORD-7351",
-    user: { name: "Jackson Lee", email: "jackson.lee@email.com", initials: "JL" },
+    user: {
+      name: "Jackson Lee",
+      email: "jackson.lee@email.com",
+      initials: "JL",
+    },
     action: "Subscription Renewal",
     amount: "+$39.00",
     status: "Completed",
@@ -70,7 +78,11 @@ const allActivities: ActivityItem[] = [
   },
   {
     id: "ORD-7350",
-    user: { name: "Isabella Nguyen", email: "isabella.nguyen@email.com", initials: "IN" },
+    user: {
+      name: "Isabella Nguyen",
+      email: "isabella.nguyen@email.com",
+      initials: "IN",
+    },
     action: "Refund Requested",
     amount: "-$299.00",
     status: "Pending",
@@ -86,7 +98,11 @@ const allActivities: ActivityItem[] = [
   },
   {
     id: "ORD-7348",
-    user: { name: "Sofia Davis", email: "sofia.davis@email.com", initials: "SD" },
+    user: {
+      name: "Sofia Davis",
+      email: "sofia.davis@email.com",
+      initials: "SD",
+    },
     action: "Payment Failed",
     amount: "$0.00",
     status: "Failed",
@@ -118,21 +134,30 @@ export default function RecentActivityViewAllPage() {
     switch (status) {
       case "Completed":
         return (
-          <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <Badge
+            variant="outline"
+            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+          >
             <CheckCircle2 className="mr-1 h-3 w-3" />
             Completed
           </Badge>
         );
       case "Pending":
         return (
-          <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+          <Badge
+            variant="outline"
+            className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+          >
             <Clock className="mr-1 h-3 w-3" />
             Pending
           </Badge>
         );
       case "Failed":
         return (
-          <Badge variant="outline" className="border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+          <Badge
+            variant="outline"
+            className="border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+          >
             <XCircle className="mr-1 h-3 w-3" />
             Failed
           </Badge>
@@ -191,7 +216,14 @@ export default function RecentActivityViewAllPage() {
               />
             </div>
 
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => {
+                if (value !== null) {
+                  setStatusFilter(value);
+                }
+              }}
+            >
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
@@ -227,24 +259,42 @@ export default function RecentActivityViewAllPage() {
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-8 w-8">
-                          <AvatarImage src={activity.user.avatar} alt={activity.user.name} />
-                          <AvatarFallback className="text-xs">{activity.user.initials}</AvatarFallback>
+                          <AvatarImage
+                            src={activity.user.avatar}
+                            alt={activity.user.name}
+                          />
+                          <AvatarFallback className="text-xs">
+                            {activity.user.initials}
+                          </AvatarFallback>
                         </Avatar>
                         <div className="flex flex-col">
-                          <span className="text-sm font-medium">{activity.user.name}</span>
-                          <span className="text-xs text-muted-foreground">{activity.user.email}</span>
+                          <span className="text-sm font-medium">
+                            {activity.user.name}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {activity.user.email}
+                          </span>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm font-medium">{activity.action}</TableCell>
+                    <TableCell className="text-sm font-medium">
+                      {activity.action}
+                    </TableCell>
                     <TableCell>{getStatusBadge(activity.status)}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{activity.date}</TableCell>
-                    <TableCell className="text-right text-sm font-semibold">{activity.amount}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {activity.date}
+                    </TableCell>
+                    <TableCell className="text-right text-sm font-semibold">
+                      {activity.amount}
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={6}
+                    className="h-24 text-center text-muted-foreground"
+                  >
                     No activity logs found matching your filters.
                   </TableCell>
                 </TableRow>
@@ -254,9 +304,7 @@ export default function RecentActivityViewAllPage() {
 
           {/* Pagination Footer */}
           <div className="flex items-center justify-between pt-4 border-t mt-4">
-            <span className="text-xs text-muted-foreground">
-              Page 1 of 1
-            </span>
+            <span className="text-xs text-muted-foreground">Page 1 of 1</span>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled>
                 <ChevronLeft className="h-4 w-4 mr-1" /> Previous
