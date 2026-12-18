@@ -6,6 +6,7 @@ const cors = require("cors");
 const allowedOrigins = [
   "http://localhost:3000",
   "http://localhost:4000",
+  "https://technova-webapp.vercel.app",
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
