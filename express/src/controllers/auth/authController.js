@@ -61,6 +61,7 @@ const safeUser = (user) => {
 };
 
 // Register
+
 const register = async (req, res) => {
     try {
         const result = await sendRegisterOtpService(req.body);

@@ -2,6 +2,7 @@
 
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
+const { fn, col, where: sqlWhere } = require("sequelize");
 const { User, Role } = require("../../../models");
 const { redis, connectRedis } = require("../../../config/redis");
 const { sendOtpEmail } = require("../mail/otpMailer");
@@ -78,7 +79,13 @@ const getActiveDefaultRole = async (roleId = null) => {
 };
 
 const ensureEmailNotRegistered = async (normalizedEmail) => {
-    const existingUser = await User.findOne({ where: { email: normalizedEmail } });
+    const existingUser = await User.unscoped().findOne({
+        where: sqlWhere(fn("LOWER", col("email")), normalizedEmail),
+        attributes: ["id", "email"],
+    });
+
+    // console.log("[REGISTER CHECK]", { normalizedEmail, found: existingUser?.id ?? null });
+
     if (existingUser) {
         throw new AuthServiceError(409, "Email is already registered.");
     }
@@ -121,12 +128,17 @@ const sendRegisterOtp = async ({
     const redisKey = getOtpRedisKey(normalizedEmail);
     await redis.set(redisKey, pendingPayload, { EX: OTP_TTL_SECONDS });
 
-    await sendOtpEmail({
-        to: normalizedEmail,
-        firstName: cleanFirstName,
-        otp,
-        expiresMinutes: OTP_TTL_SECONDS / 60,
-    });
+    try {
+        await sendOtpEmail({
+            to: normalizedEmail,
+            firstName: cleanFirstName,
+            otp,
+            expiresMinutes: OTP_TTL_SECONDS / 60,
+        });
+    } catch (error) {
+        await redis.del(redisKey).catch(() => { });
+        throw error;
+    }
 
     return {
         email: normalizedEmail,
