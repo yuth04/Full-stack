@@ -10,7 +10,9 @@ interface ShopToolbarProps {
   currentPage: number;
   limit: number;
   search: string;
+  sort: string;
   onSearchChange: (value: string) => void;
+  onSortChange: (value: string) => void;
   onOpenMobileFilters: () => void;
 }
 

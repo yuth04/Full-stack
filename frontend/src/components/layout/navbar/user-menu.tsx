@@ -99,13 +99,11 @@ export function UserMenu() {
       </Button>
     );
   }
-
-  const roleLabel = user?.role
+  const roleLabel: string | null = user?.role
     ? typeof user.role === "string"
       ? user.role
       : user.role.name
     : null;
-
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
       <motion.div

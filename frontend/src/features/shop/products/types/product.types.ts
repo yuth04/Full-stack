@@ -45,8 +45,8 @@ export interface ProductsQueryParams {
   sort?: string;
   categoryId?: number;
   brandId?: number;
-  category?: string; 
-  brand?: string; 
+  category?: string;
+  brand?: string;
   minPrice?: number;
   maxPrice?: number;
 }
@@ -55,3 +55,11 @@ export interface SingleProductResponse {
   message: string;
   data: Product;
 }
+// export interface ProductFilters {
+//   search?: string;
+//   sort?: string;
+//   categoryId?: number;
+//   brand?: string;
+//   page?: number;
+//   limit?: number;
+// }

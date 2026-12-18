@@ -17,7 +17,7 @@ const containerVariants = {
   visible: {
     opacity: 1,
     transition: { staggerChildren: 0.08 },
-  },
+  } ,
 };
 
 const itemVariants = {
@@ -26,7 +26,7 @@ const itemVariants = {
     opacity: 1,
     y: 0,
     transition: { type: "spring", stiffness: 300, damping: 24 },
-  },
+  }as const,
 };
 
 const socialLinks = [

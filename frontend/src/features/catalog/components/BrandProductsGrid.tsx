@@ -7,23 +7,22 @@ import { useProducts } from "@/features/shop/products/hooks/useProducts";
 import { ProductCard } from "@/features/shop/products/components/ProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Product } from "@/features/shop/products/types/product.types";
 
 const EASE_60FPS = [0.16, 1, 0.3, 1] as const;
 
 export function BrandProductsGrid({ brandSlug }: { brandSlug: string }) {
   const { data, isPending, isError, refetch } = useProducts({
     brand: brandSlug,
+    page: 1,
+    limit: 20,
   });
 
-  // Handles both Product[] and paginated { data: Product[] } responses
-  const products = React.useMemo(() => {
-    if (Array.isArray(data)) return data;
-    if (data && Array.isArray((data as { data?: unknown }).data)) {
-      return (data as { data: typeof data }).data;
-    }
+  const products = React.useMemo<Product[]>(() => {
+    if (!data) return [];
+    if (Array.isArray(data.data)) return data.data;
     return [];
   }, [data]);
-
   if (isPending) {
     return (
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">

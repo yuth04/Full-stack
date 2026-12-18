@@ -122,14 +122,13 @@ export function ProductCard({
             transition={{ duration: 0.14, ease: EASE_60FPS }}
             className="will-change-transform"
           >
-            <Button
-              size="icon"
-              render={<Link href={productUrl} />}
+            <Link
+              href={productUrl}
               className="size-9 shrink-0 rounded-full sm:size-10"
               aria-label={`View ${product.name}`}
             >
               <ShoppingBag className="size-4" />
-            </Button>
+            </Link>
           </motion.div>
         </div>
       </div>

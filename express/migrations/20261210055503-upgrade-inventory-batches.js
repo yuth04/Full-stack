@@ -107,22 +107,39 @@ module.exports = {
     `);
   },
 
-  async down(queryInterface) {
-    await queryInterface.sequelize.query(`
-      ALTER TABLE "InventoryBatches"
-      DROP CONSTRAINT IF EXISTS "inventory_batches_quantity_check";
-    `);
+  async down(queryInterface, Sequelize) {
+    const table = 'InventoryBatches';
 
-    await queryInterface.sequelize.query(`
-      DROP INDEX IF EXISTS "inventory_batches_warehouse_id";
-      DROP INDEX IF EXISTS "inventory_batches_location_id";
-      DROP INDEX IF EXISTS "inventory_batches_variant_id";
-      DROP INDEX IF EXISTS "inventory_batches_expiry_date";
-    `);
+    // Check before making any schema changes.
+    const [results] = await queryInterface.sequelize.query(`
+    SELECT COUNT(*) AS count
+    FROM "${table}"
+    WHERE "variantId" IS NULL;
+  `);
 
-    const existingColumns = await queryInterface.describeTable(
-      'InventoryBatches'
-    );
+    if (Number(results[0].count) > 0) {
+      throw new Error(
+        'Cannot rollback: variant-less inventory batches exist. ' +
+        'Resolve these records before reverting this migration.'
+      );
+    }
+
+    // Remove the quantity constraint.
+    await queryInterface.sequelize.query(`
+    ALTER TABLE "${table}"
+    DROP CONSTRAINT IF EXISTS "inventory_batches_quantity_check";
+  `);
+
+    // Remove indexes introduced by this migration.
+    await queryInterface.sequelize.query(`
+    DROP INDEX IF EXISTS "inventory_batches_warehouse_id";
+    DROP INDEX IF EXISTS "inventory_batches_location_id";
+    DROP INDEX IF EXISTS "inventory_batches_variant_id";
+    DROP INDEX IF EXISTS "inventory_batches_expiry_date";
+  `);
+
+    // Remove columns introduced by this migration.
+    const existingColumns = await queryInterface.describeTable(table);
 
     for (const column of [
       'status',
@@ -133,24 +150,12 @@ module.exports = {
       'warehouseId',
     ]) {
       if (existingColumns[column]) {
-        await queryInterface.removeColumn('InventoryBatches', column);
+        await queryInterface.removeColumn(table, column);
       }
     }
 
-    // Restore variantId only after confirming there are no NULL values.
-    const [results] = await queryInterface.sequelize.query(`
-      SELECT COUNT(*) AS count
-      FROM "InventoryBatches"
-      WHERE "variantId" IS NULL;
-    `);
-
-    if (Number(results[0].count) > 0) {
-      throw new Error(
-        'Cannot rollback: variant-less inventory batches exist.'
-      );
-    }
-
-    await queryInterface.changeColumn('InventoryBatches', 'variantId', {
+    // Restore variantId to NOT NULL.
+    await queryInterface.changeColumn(table, 'variantId', {
       type: Sequelize.INTEGER,
       allowNull: false,
     });

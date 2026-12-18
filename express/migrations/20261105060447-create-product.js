@@ -33,15 +33,18 @@ module.exports = {
       productName: {
         type: Sequelize.STRING
       },
+      slug: {
+        type: Sequelize.STRING,
+        allowNull: false,
+        unique: true,
+      },
       description: {
         type: Sequelize.STRING
       },
       price: {
         type: Sequelize.DECIMAL(10, 2)
       },
-      qty: {
-        type: Sequelize.INTEGER
-      },
+
       isActive: {
         type: Sequelize.BOOLEAN
       },

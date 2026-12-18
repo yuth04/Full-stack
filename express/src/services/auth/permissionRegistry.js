@@ -1,13 +1,18 @@
+
 "use strict";
 
 const ROOT_PERMISSION = "role.assign_unheld_permissions";
 const ROLE_MANAGEMENT_PERMISSION = "role.assign_permissions";
+
 const DEVELOPER_ROLE_NAME = "developer";
 const SUPER_ADMIN_ROLE_NAME = "super-admin";
+const ADMIN_ROLE_NAME = "admin";
+
 const NON_DELEGABLE_PERMISSIONS = new Set([
     ROOT_PERMISSION,
     ROLE_MANAGEMENT_PERMISSION,
 ]);
+
 const DEVELOPER_PERMISSION_NAMES = [
     "dashboard.view",
     "dashboard.view_system",
@@ -23,11 +28,6 @@ const DEVELOPER_PERMISSION_NAMES = [
     "system.config.view",
     "system.integrations.view",
 ];
-const ADMIN_BASE_PERMISSIONS = [
-    "dashboard.read",
-    "user.assign_role",
-    ...NON_DELEGABLE_PERMISSIONS,
-];
 
 const CRUD_RESOURCES = [
     "product",
@@ -38,6 +38,7 @@ const CRUD_RESOURCES = [
     "user",
     "role",
 ];
+
 const CRUD_ACTIONS = ["read", "create", "update", "delete"];
 
 const PERMISSION_REGISTRY = [
@@ -47,7 +48,9 @@ const PERMISSION_REGISTRY = [
             description: `${action} ${resource.replace(/_/g, " ")}`,
         })),
     ),
+
     { name: "dashboard.read", description: "read dashboard" },
+
     ...["read", "create", "update", "delete"].flatMap((action) => [
         {
             name: `product_variant.${action}`,
@@ -58,6 +61,7 @@ const PERMISSION_REGISTRY = [
             description: `${action} laptop specification`,
         },
     ]),
+
     { name: "pos.use", description: "use the point of sale" },
     { name: "order.read", description: "read orders and order details" },
     { name: "order.create", description: "create and check out POS orders" },
@@ -66,16 +70,25 @@ const PERMISSION_REGISTRY = [
     { name: "payment.read", description: "read order payment history" },
     { name: "payment.create", description: "record order payments" },
     { name: "payment.confirm", description: "confirm pending order payments" },
-    { name: "user.assign_role", description: "assign user role" },
-    { name: ROLE_MANAGEMENT_PERMISSION, description: "assign role permissions" },
+
+    {
+        name: "user.assign_role",
+        description: "assign user role",
+    },
+    {
+        name: ROLE_MANAGEMENT_PERMISSION,
+        description: "assign role permissions",
+    },
     {
         name: ROOT_PERMISSION,
         description: "assign any registered permission to a role",
     },
+
     ...["read", "create", "update", "delete", "export"].map((action) => ({
         name: `supplier.${action}`,
         description: `${action} supplier`,
     })),
+
     { name: "dashboard.view", description: "view the Developer dashboard" },
     { name: "dashboard.view_system", description: "view system overview data" },
     { name: "system.health.view", description: "view application health" },
@@ -87,8 +100,21 @@ const PERMISSION_REGISTRY = [
     { name: "system.database.health.view", description: "check database health" },
     { name: "system.cache.view", description: "view cache status" },
     { name: "system.cache.clear", description: "clear approved application caches" },
-    { name: "system.config.view", description: "view non-sensitive application configuration" },
-    { name: "system.integrations.view", description: "view integration status" },
+    {
+        name: "system.config.view",
+        description: "view non-sensitive application configuration",
+    },
+    {
+        name: "system.integrations.view",
+        description: "view integration status",
+    },
+];
+
+// Admin receives all business permissions except developer-only
+// and protected permission delegation capabilities.
+const ADMIN_BASE_PERMISSIONS = [
+    "dashboard.read",
+    "user.assign_role",
 ];
 
 const validateRegistry = (registry) => {
@@ -97,6 +123,7 @@ const validateRegistry = (registry) => {
     }
 
     const names = new Set();
+
     for (const permission of registry) {
         if (
             !permission ||
@@ -105,29 +132,53 @@ const validateRegistry = (registry) => {
             typeof permission.description !== "string" ||
             permission.description.length > 255
         ) {
-            throw new TypeError("Permission entries require a valid resource.action name and a description of at most 255 characters.");
+            throw new TypeError(
+                "Permission entries require a valid resource.action name and a description of at most 255 characters.",
+            );
         }
+
         if (names.has(permission.name)) {
-            throw new TypeError(`Duplicate permission in registry: ${permission.name}`);
+            throw new TypeError(
+                `Duplicate permission in registry: ${permission.name}`,
+            );
         }
+
         names.add(permission.name);
     }
+
     for (const requiredPermission of [
         ...ADMIN_BASE_PERMISSIONS,
         ...DEVELOPER_PERMISSION_NAMES,
+        ...NON_DELEGABLE_PERMISSIONS,
     ]) {
         if (!names.has(requiredPermission)) {
-            throw new TypeError(`Permission registry must include ${requiredPermission}.`);
+            throw new TypeError(
+                `Permission registry must include ${requiredPermission}.`,
+            );
         }
     }
 };
 
+const ADMIN_PERMISSION_NAMES = PERMISSION_REGISTRY
+    .map(({ name }) => name)
+    .filter(
+        (name) =>
+            !DEVELOPER_PERMISSION_NAMES.includes(name) &&
+            !NON_DELEGABLE_PERMISSIONS.has(name),
+    );
+
 const groupPermissionsByModule = (permissions) => {
     const grouped = new Map();
+
     for (const permission of permissions) {
         const module = permission.name.split(".")[0] || "other";
-        grouped.set(module, [...(grouped.get(module) || []), permission]);
+
+        grouped.set(module, [
+            ...(grouped.get(module) || []),
+            permission,
+        ]);
     }
+
     return [...grouped.entries()].map(([module, entries]) => ({
         module,
         permissions: entries,
@@ -141,14 +192,25 @@ const canAssignPermissionSet = (
 ) => {
     const actor = new Set(actorPermissions);
     const current = new Set(currentPermissionNames);
-    if (requestedPermissionNames.some((name) =>
-        NON_DELEGABLE_PERMISSIONS.has(name) && !current.has(name))) {
+
+    if (
+        requestedPermissionNames.some(
+            (name) =>
+                NON_DELEGABLE_PERMISSIONS.has(name) &&
+                !current.has(name),
+        )
+    ) {
         return false;
     }
 
-    const newlyGranted = requestedPermissionNames.filter((name) => !current.has(name));
-    return actor.has(ROOT_PERMISSION) ||
-        newlyGranted.every((name) => actor.has(name));
+    const newlyGranted = requestedPermissionNames.filter(
+        (name) => !current.has(name),
+    );
+
+    return (
+        actor.has(ROOT_PERMISSION) ||
+        newlyGranted.every((name) => actor.has(name))
+    );
 };
 
 const canAssignRoleToUser = (
@@ -157,18 +219,25 @@ const canAssignRoleToUser = (
     actorPermissions,
     targetPermissions,
 ) => {
-    if (actorUserId === targetUserId) return false;
+    if (actorUserId === targetUserId) {
+        return false;
+    }
 
     const actor = new Set(actorPermissions);
+
     if (
         !actor.has("user.assign_role") ||
-        targetPermissions.some((name) => NON_DELEGABLE_PERMISSIONS.has(name))
+        targetPermissions.some((name) =>
+            NON_DELEGABLE_PERMISSIONS.has(name),
+        )
     ) {
         return false;
     }
 
-    return actor.has(ROOT_PERMISSION) ||
-        targetPermissions.every((name) => actor.has(name));
+    return (
+        actor.has(ROOT_PERMISSION) ||
+        targetPermissions.every((name) => actor.has(name))
+    );
 };
 
 const syncPermissionRegistry = async ({
@@ -176,11 +245,26 @@ const syncPermissionRegistry = async ({
     registry = PERMISSION_REGISTRY,
 } = {}) => {
     validateRegistry(registry);
+
     const modelSet = models || require("../../../models");
-    const { Permission, Role, RolePermission, sequelize } = modelSet;
+
+    const {
+        Permission,
+        Role,
+        RolePermission,
+        sequelize,
+    } = modelSet;
+
+    if (!Permission || !Role || !RolePermission || !sequelize) {
+        throw new Error(
+            "Cannot synchronize permissions: required Sequelize models are missing.",
+        );
+    }
+
     const now = new Date();
 
     await sequelize.transaction(async (transaction) => {
+        // 1. Register or update permissions.
         await Permission.bulkCreate(
             registry.map(({ name, description }) => ({
                 name,
@@ -194,19 +278,59 @@ const syncPermissionRegistry = async ({
             },
         );
 
+        // 2. Verify the protected admin role exists.
         const adminRole = await Role.findOne({
-            where: { name: "admin" },
+            where: { name: ADMIN_ROLE_NAME },
             transaction,
             lock: transaction.LOCK.UPDATE,
         });
+
         if (!adminRole) {
-            throw new Error("Cannot synchronize permissions: the protected admin role is missing.");
+            throw new Error(
+                "Cannot synchronize permissions: the protected admin role is missing.",
+            );
         }
 
+        // 3. Synchronize admin business permissions.
         const adminPermissions = await Permission.findAll({
+            where: {
+                name: ADMIN_PERMISSION_NAMES,
+            },
             attributes: ["id"],
             transaction,
         });
+
+        if (adminPermissions.length !== ADMIN_PERMISSION_NAMES.length) {
+            throw new Error(
+                "Cannot synchronize permissions: Admin permissions are incomplete.",
+            );
+        }
+
+        // Remove protected and developer-only permissions from admin.
+        const restrictedAdminPermissions = await Permission.findAll({
+            where: {
+                name: [
+                    ...DEVELOPER_PERMISSION_NAMES,
+                    ...NON_DELEGABLE_PERMISSIONS,
+                ],
+            },
+            attributes: ["id"],
+            transaction,
+        });
+
+        if (restrictedAdminPermissions.length > 0) {
+            await RolePermission.destroy({
+                where: {
+                    roleId: adminRole.id,
+                    permissionId: restrictedAdminPermissions.map(
+                        (permission) => permission.id,
+                    ),
+                },
+                transaction,
+            });
+        }
+
+        // Add approved admin permissions without duplicating assignments.
         for (const permission of adminPermissions) {
             await RolePermission.findOrCreate({
                 where: {
@@ -223,88 +347,130 @@ const syncPermissionRegistry = async ({
             });
         }
 
-        const [superAdminRole] = await Role.findOrCreate({
-            where: { name: SUPER_ADMIN_ROLE_NAME },
-            defaults: {
+        // 4. Find the existing super-admin role.
+        const superAdminRole = await Role.findOne({
+            where: {
                 name: SUPER_ADMIN_ROLE_NAME,
-                description: "Full system access",
-                isActive: true,
             },
             transaction,
+            lock: transaction.LOCK.UPDATE,
         });
 
-        await Role.update(
-            {
-                description: "Full system access",
-                isActive: true,
-            },
-            {
-                where: { id: superAdminRole.id },
-                transaction,
-            },
-        );
-
-        const allPermissions = await Permission.findAll({
-            attributes: ["id"],
-            transaction,
-        });
-        await RolePermission.destroy({
-            where: { roleId: superAdminRole.id },
-            transaction,
-        });
-        await RolePermission.bulkCreate(
-            allPermissions.map((permission) => ({
-                roleId: superAdminRole.id,
-                permissionId: permission.id,
-                createdAt: now,
-                updatedAt: now,
-            })),
-            { transaction },
-        );
-
-        await sequelize.query(
-            `SELECT setval(
-                    pg_get_serial_sequence('"Roles"', 'id'),
-                    COALESCE(MAX("id"), 1),
-                    COUNT(*) > 0
-                )
-                FROM "Roles"`,
-            { transaction },
-        );
-
-        const [developerRole] = await Role.findOrCreate({
-            where: { name: DEVELOPER_ROLE_NAME },
-            defaults: {
-                name: DEVELOPER_ROLE_NAME,
-                description: "Technical system maintenance, monitoring and development",
-                isActive: true,
-            },
-            transaction,
-        });
-
-        await Role.update(
-            {
-                description: "Technical system maintenance, monitoring and development",
-            },
-            {
-                where: { id: developerRole.id },
-                transaction,
-            },
-        );
-
-        const developerPermissions = await Permission.findAll({
-            where: { name: DEVELOPER_PERMISSION_NAMES },
-            attributes: ["id"],
-            transaction,
-        });
-        if (developerPermissions.length !== DEVELOPER_PERMISSION_NAMES.length) {
-            throw new Error("Cannot synchronize permissions: Developer permissions are incomplete.");
+        if (!superAdminRole) {
+            throw new Error(
+                "Cannot synchronize permissions: the super-admin role is missing.",
+            );
         }
 
-        await RolePermission.destroy({
-            where: { roleId: developerRole.id },
+        await Role.update(
+            {
+                description: "Full system access",
+                isActive: true,
+            },
+            {
+                where: {
+                    id: superAdminRole.id,
+                },
+                transaction,
+            },
+        );
+
+        // 5. Ensure super-admin has every registered permission.
+        const allPermissions = await Permission.findAll({
+            where: {
+                name: registry.map(({ name }) => name),
+            },
+            attributes: ["id"],
             transaction,
         });
+
+        if (allPermissions.length !== registry.length) {
+            throw new Error(
+                "Cannot synchronize permissions: registered permissions are incomplete.",
+            );
+        }
+
+        for (const permission of allPermissions) {
+            await RolePermission.findOrCreate({
+                where: {
+                    roleId: superAdminRole.id,
+                    permissionId: permission.id,
+                },
+                defaults: {
+                    roleId: superAdminRole.id,
+                    permissionId: permission.id,
+                    createdAt: now,
+                    updatedAt: now,
+                },
+                transaction,
+            });
+        }
+
+        // 6. Fix PostgreSQL Roles ID sequence.
+        await sequelize.query(
+            `SELECT setval(
+                pg_get_serial_sequence('"Roles"', 'id'),
+                COALESCE(MAX("id"), 1),
+                COUNT(*) > 0
+            )
+            FROM "Roles"`,
+            { transaction },
+        );
+
+        // 7. Find or create developer role.
+        const [developerRole] = await Role.findOrCreate({
+            where: {
+                name: DEVELOPER_ROLE_NAME,
+            },
+            defaults: {
+                name: DEVELOPER_ROLE_NAME,
+                description:
+                    "Technical system maintenance, monitoring and development",
+                isActive: true,
+            },
+            transaction,
+        });
+
+        await Role.update(
+            {
+                description:
+                    "Technical system maintenance, monitoring and development",
+                isActive: true,
+            },
+            {
+                where: {
+                    id: developerRole.id,
+                },
+                transaction,
+            },
+        );
+
+        // 8. Synchronize developer-only permissions.
+        const developerPermissions = await Permission.findAll({
+            where: {
+                name: DEVELOPER_PERMISSION_NAMES,
+            },
+            attributes: ["id"],
+            transaction,
+        });
+
+        if (
+            developerPermissions.length !==
+            DEVELOPER_PERMISSION_NAMES.length
+        ) {
+            throw new Error(
+                "Cannot synchronize permissions: Developer permissions are incomplete.",
+            );
+        }
+
+        // Developer gets only the registered developer permissions.
+        await RolePermission.destroy({
+            where: {
+                roleId: developerRole.id,
+            },
+            transaction,
+        });
+
         await RolePermission.bulkCreate(
             developerPermissions.map((permission) => ({
                 roleId: developerRole.id,
@@ -312,7 +478,9 @@ const syncPermissionRegistry = async ({
                 createdAt: now,
                 updatedAt: now,
             })),
-            { transaction },
+            {
+                transaction,
+            },
         );
     });
 
@@ -325,6 +493,7 @@ const syncPermissionRegistry = async ({
 module.exports = {
     PERMISSION_REGISTRY,
     ADMIN_BASE_PERMISSIONS,
+    ADMIN_PERMISSION_NAMES,
     DEVELOPER_PERMISSION_NAMES,
     DEVELOPER_ROLE_NAME,
     SUPER_ADMIN_ROLE_NAME,

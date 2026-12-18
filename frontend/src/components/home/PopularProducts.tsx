@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, RotateCcw, Smartphone } from "lucide-react";
+import { AlertCircle, PackageX, RotateCcw, Smartphone } from "lucide-react";
 import { SectionHeader } from "@/components/home/SectionHeader";
 import { ProductCard } from "@/features/shop/products/components/ProductCard";
 import { ProductGridSkeleton } from "@/features/shop/products/components/ProductGridSkeleton";
@@ -32,32 +32,20 @@ export function PopularSmartphones() {
         </div>
       )}
 
-      {!isPending && isError && (
-        <Card className="mt-6 border-destructive/30 bg-destructive/5 shadow-none">
-          <CardContent className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-            <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-              <AlertCircle className="size-5" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium">
-                Couldn&apos;t load popular smartphones
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Please check your connection and try again.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              className="mt-1 gap-1.5"
-            >
-              <RotateCcw className="size-3.5" />
-              Try again
-            </Button>
-          </CardContent>
-        </Card>
+      {/* Error */}
+      {isError && (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-12 text-center">
+          <PackageX className="size-8 text-muted-foreground" />
+          <p className="mt-3 text-sm text-muted-foreground">
+            Couldn't load  Smartphones.
+          </p>
+          <button
+            onClick={() => refetch()}
+            className="mt-3 rounded-lg bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Try again
+          </button>
+        </div>
       )}
 
       {!isPending && !isError && products.length === 0 && (

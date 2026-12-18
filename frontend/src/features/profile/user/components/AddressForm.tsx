@@ -26,7 +26,7 @@ export interface AddressFormValues {
 
 interface AddressFormProps {
   initialValues?: Partial<AddressFormValues>;
-  onSubmit: (values: AddressFormValues) => Promise<void> | void;
+  onSubmit?: (values: AddressFormValues) => Promise<void> | void;
   onCancel?: () => void;
   isSubmitting?: boolean;
 }
@@ -105,7 +105,7 @@ export function AddressForm({
       return;
     }
 
-    await onSubmit({
+    await onSubmit?.({
       ...values,
       fullName: values.fullName.trim(),
       phone: values.phone.trim(),
@@ -408,7 +408,10 @@ export function AddressForm({
         className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end will-change-transform"
       >
         {onCancel && (
-          <motion.div whileTap={{ scale: 0.96 }} className="will-change-transform">
+          <motion.div
+            whileTap={{ scale: 0.96 }}
+            className="will-change-transform"
+          >
             <Button
               type="button"
               variant="outline"
@@ -420,7 +423,10 @@ export function AddressForm({
             </Button>
           </motion.div>
         )}
-        <motion.div whileTap={{ scale: 0.96 }} className="will-change-transform">
+        <motion.div
+          whileTap={{ scale: 0.96 }}
+          className="will-change-transform"
+        >
           <Button
             type="submit"
             disabled={isSubmitting}

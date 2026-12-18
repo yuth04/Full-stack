@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Tag, ArrowRight, PackageX } from "lucide-react";
+import { Tag, PackageX } from "lucide-react";
 import { SafeImage } from "@/features/catalog/components/SafeImage";
 import { useBrands } from "@/features/catalog/hooks/useBrands";
 

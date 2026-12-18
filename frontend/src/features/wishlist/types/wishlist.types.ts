@@ -9,3 +9,12 @@ export interface WishlistState {
   isInWishlist: (productId: number) => boolean;
   getTotalItems: () => number;
 }
+export interface WishlistItem {
+  id: string;
+  name: string;
+  description: string;
+  imageUrl?: string | null;
+  category: string;
+  brand: string;
+  price: number;
+}

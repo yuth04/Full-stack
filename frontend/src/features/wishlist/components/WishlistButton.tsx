@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useWishlistStore } from "../store/wishlist.store";
 import { toast } from "@/components/ui/toast";
 import type { Product } from "@/features/shop/products/types/product.types";
-
+export type WishlistItem = Product;
 interface WishlistButtonProps {
   product: Product;
   className?: string;

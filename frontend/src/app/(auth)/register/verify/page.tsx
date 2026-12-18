@@ -9,7 +9,7 @@ import {
   useVerifyRegisterOtp,
 } from "@/features/auth/hooks/useRegister";
 import { toast } from "@/components/ui/toast";
-import { authKeys } from "@/features/lib/auth.key";
+import { authKeys } from "@/features/auth/lib/auth.key";
 
 export default function OtpVerificationPage() {
   const router = useRouter();

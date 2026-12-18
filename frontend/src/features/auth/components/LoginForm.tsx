@@ -47,7 +47,7 @@ const itemVariants = {
     opacity: 1,
     y: 0,
     transition: { duration: 0.28, ease: EASE_60FPS },
-  },
+  } as const,
 };
 
 export default function LoginPage() {

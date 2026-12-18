@@ -11,7 +11,7 @@ import {
   Truck,
   RotateCcw,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useCartStore } from "../store/cart.store";
 import { CartItemRow } from "./CartItemRow";
 import { toast } from "@/components/ui/toast";
@@ -98,13 +98,16 @@ export function CartScreen() {
         </p>
 
         <motion.div whileTap={{ scale: 0.97 }} className="mt-8">
-          <Button
-            render={<Link href="/products" />}
-            className="h-11 rounded-full px-8 text-sm font-medium"
+          <Link
+            href="/products"
+            className={buttonVariants({
+              size: "lg",
+              className: "h-11 rounded-full px-8 text-sm font-medium",
+            })}
           >
             <ArrowLeft className="mr-2 size-4" />
             Continue Shopping
-          </Button>
+          </Link>
         </motion.div>
       </motion.div>
     );
@@ -255,12 +258,14 @@ export function CartScreen() {
               whileTap={{ scale: 0.98 }}
               className="mt-6 will-change-transform"
             >
-              <Button
-                render={<Link href="/checkout" />}
-                className="h-12 w-full rounded-full text-base"
+              <Link
+                href="/checkout"
+                className={buttonVariants({
+                  className: "h-12 w-full rounded-full text-base",
+                })}
               >
                 Proceed to Checkout
-              </Button>
+              </Link>
             </motion.div>
 
             <p className="mt-3 text-center text-xs text-muted-foreground">

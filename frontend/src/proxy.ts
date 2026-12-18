@@ -5,7 +5,7 @@ const PROTECTED_PREFIXES = ["/user"];
 const AUTH_PAGES = ["/login", "/register"];
 const COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "access_token";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionToken = request.cookies.get(COOKIE_NAME)?.value;
 

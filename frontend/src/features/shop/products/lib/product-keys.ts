@@ -1,12 +1,11 @@
-
-import type { ProductFilters } from "../types/product.types";
+import type { ProductsQueryParams } from "../types/product.types";
 
 export const productKeys = {
   all: ["products"] as const,
 
   lists: () => [...productKeys.all, "list"] as const,
 
-  list: (filters: ProductFilters) =>
+  list: (filters: ProductsQueryParams) =>
     [...productKeys.lists(), filters] as const,
 
   details: () => [...productKeys.all, "detail"] as const,

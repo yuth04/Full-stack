@@ -32,12 +32,12 @@ export default function ProductPage() {
     price,
     setPage,
     setSearch,
+    setSort,
     setCategory,
     setBrand,
     setPrice,
     reset,
   } = useProductListState();
-
   const range = PRICE_RANGES[price];
 
   const { data, isPending, isError, error, isFetching, refetch } = useProducts({
@@ -70,7 +70,12 @@ export default function ProductPage() {
           currentPage={page}
           limit={limit}
           search={search}
+          sort={sort}
           onSearchChange={setSearch}
+          onSortChange={(value) => {
+            setSort(value);
+            setPage(1);
+          }}
           onOpenMobileFilters={() => setIsMobileFilterOpen(true)}
         />
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Heart, ShoppingBag, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ProductCard } from "@/features/shop/products/components/ProductCard";
 import { useWishlistStore } from "../store/wishlist.store";
 import { toast } from "@/components/ui/toast";
@@ -59,13 +59,16 @@ export function WishlistScreen() {
           whileTap={{ scale: 0.97 }}
           className="mt-8 will-change-transform"
         >
-          <Button
-            render={<Link href="/products" />}
-            className="h-11 rounded-full px-8 text-sm font-medium"
+          <Link
+            href="/products"
+            className={buttonVariants({
+              size: "lg",
+              className: "h-11 rounded-full px-8 text-sm font-medium",
+            })}
           >
             <ArrowLeft className="mr-2 size-4" />
             Explore Products
-          </Button>
+          </Link>
         </motion.div>
       </motion.div>
     );

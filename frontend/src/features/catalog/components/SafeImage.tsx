@@ -3,12 +3,18 @@
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 
+type SafeImageProps = Omit<ImageProps, "src" | "alt"> & {
+  src?: string | null;
+  alt: string;
+  fallbackText?: string;
+};
+
 export function SafeImage({
   src,
   alt,
   fallbackText,
   ...props
-}: ImageProps & { fallbackText?: string }) {
+}: SafeImageProps) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {

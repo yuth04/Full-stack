@@ -116,7 +116,9 @@ export function Navbar() {
       </motion.header>
 
       {/* MOBILE BOTTOM NAV */}
-      <MobileNav />
+      <React.Suspense fallback={<div className="h-10 w-10" />}>
+        <MobileNav />
+      </React.Suspense>
     </>
   );
 }

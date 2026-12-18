@@ -44,12 +44,11 @@ export function UserOverview() {
     ? `${getInitials(user.firstName)}${getInitials(user.lastName)}` || "U"
     : "U";
 
-  const roleLabel = user?.role
-    ? typeof user.role === "string"
-      ? user.role
-      : user.role.name
-    : null;
-
+  const roleLabel: string | null = user?.role
+  ? typeof user.role === "string"
+    ? user.role
+    : user.role.name
+  : null;
   const stats = [
     {
       label: "Orders",

@@ -277,17 +277,21 @@ module.exports = {
     `);
   },
 
-  async down(queryInterface) {
+
+  async down(queryInterface, Sequelize) {
     await queryInterface.sequelize.query(`
       ALTER TABLE "InventoryBalances"
         DROP CONSTRAINT IF EXISTS "inventory_balances_location_same_warehouse_fk",
         DROP CONSTRAINT IF EXISTS "inventory_balances_location_requires_warehouse_check",
         DROP CONSTRAINT IF EXISTS "inventory_balances_nonnegative_quantities_check";
+
       ALTER TABLE "InventoryBatches"
         DROP CONSTRAINT IF EXISTS "inventory_batches_location_same_warehouse_fk",
         DROP CONSTRAINT IF EXISTS "inventory_batches_location_requires_warehouse_check";
+
       ALTER TABLE "WarehouseLocations"
         DROP CONSTRAINT IF EXISTS "warehouse_locations_parent_same_warehouse_fk";
+
       DROP INDEX IF EXISTS "inventory_balances_stock_position_unique";
       DROP INDEX IF EXISTS "inventory_balances_location_id";
       DROP INDEX IF EXISTS "inventory_balances_warehouse_id";
@@ -296,15 +300,16 @@ module.exports = {
       DROP INDEX IF EXISTS "warehouse_locations_id_warehouse_id_unique";
     `);
 
-    await queryInterface.changeColumn('InventoryBatches', 'variantId', {
+    await queryInterface.changeColumn("InventoryBatches", "variantId", {
       type: Sequelize.INTEGER,
       allowNull: false,
       references: {
-        model: 'ProductVariants',
-        key: 'id',
+        model: "ProductVariants",
+        key: "id",
       },
-      onUpdate: 'CASCADE',
-      onDelete: 'RESTRICT',
+      onUpdate: "CASCADE",
+      onDelete: "RESTRICT",
     });
   },
+
 };

@@ -1,27 +1,50 @@
+
 "use strict";
 
 const models = require("../models");
-const { syncPermissionRegistry } = require("../src/services/auth/permissionRegistry");
+const {
+    syncPermissionRegistry,
+} = require("../src/services/auth/permissionRegistry");
 
-const run = async () => {
+async function run() {
     try {
-        const { synchronized, developerRoleProvisioned } =
-            await syncPermissionRegistry({ models });
-        console.info(`Synchronized ${synchronized} registered permissions.`);
-        if (developerRoleProvisioned) {
-            console.info("The Developer role is available in this non-production environment.");
-        }
+        await models.sequelize.authenticate();
+        console.log("Database connected.");
+
+        // Ensure the required roles exist before synchronization.
+        await models.Role.findOrCreate({
+            where: { name: "admin" },
+            defaults: {
+                name: "admin",
+                description: "Business administration",
+                isActive: true,
+            },
+        });
+
+        await models.Role.findOrCreate({
+            where: { name: "super-admin" },
+            defaults: {
+                name: "super-admin",
+                description: "Full system access",
+                isActive: true,
+            },
+        });
+
+        console.log("Required roles verified.");
+
+        const result = await syncPermissionRegistry({
+            models,
+        });
+
+        console.log("Permission synchronization completed:");
+        console.log(result);
     } catch (error) {
-        console.error("Permission synchronization failed:", error);
+        console.error("Permission synchronization failed:");
+        console.error(error);
         process.exitCode = 1;
-    }
-
-    try {
+    } finally {
         await models.sequelize.close();
-    } catch (error) {
-        console.error("Failed to close the database connection:", error);
-        process.exitCode = 1;
     }
-};
+}
 
-void run();
+run();

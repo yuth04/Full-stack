@@ -1,9 +1,15 @@
+export interface Role {
+  id: number;
+  name: string;
+  description?: string;
+  isActive: boolean;
+}
 export interface AuthUser {
   id: number;
   firstName: string;
   lastName: string;
   email: string;
-  role?: string;
+  role: Role;
 }
 
 export interface LoginPayload {

@@ -2,22 +2,14 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-
-export interface WishlistItem {
-  id: string;
-  name: string;
-  slug?: string;
-  price: number;
-  image?: string | null;
-  inStock?: boolean;
-}
+import type { Product } from "@/features/shop/products/types/product.types";
 
 interface WishlistState {
-  items: WishlistItem[];
-  addItem: (item: WishlistItem) => void;
-  removeItem: (id: string) => void;
-  toggleItem: (item: WishlistItem) => void;
-  isInWishlist: (id: string) => boolean;
+  items: Product[];
+  addItem: (item: Product) => void;
+  removeItem: (id: number) => void;
+  toggleItem: (item: Product) => void;
+  isInWishlist: (id: number) => boolean;
   clearWishlist: () => void;
 }
 
