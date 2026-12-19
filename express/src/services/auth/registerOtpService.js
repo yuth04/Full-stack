@@ -11,7 +11,7 @@ const DEFAULT_ROLE = "customer";
 const OTP_TTL_SECONDS = 600; // 10 minutes
 const MAX_OTP_ATTEMPTS = 5;
 
-const getOtpRedisKey = (email) => `aero:register:otp:${email}`;
+const getOtpRedisKey = (email) => `technova:register:otp:${email}`;
 
 const generateSixDigitOtp = () => crypto.randomInt(100000, 1000000).toString();
 

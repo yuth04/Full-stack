@@ -145,7 +145,7 @@ export default function RegisterPage() {
             </h1>
 
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Join AERO to track orders, save gear, and check out faster.
+              Join TechNova to track orders, save gear, and check out faster.
             </p>
           </div>
 
@@ -276,7 +276,7 @@ export default function RegisterPage() {
               />
               <Label
                 htmlFor="terms"
-                className="cursor-pointer text-sm font-normal leading-relaxed text-muted-foreground"
+                className="!block cursor-pointer text-sm font-normal leading-relaxed text-muted-foreground"
               >
                 I agree to the{" "}
                 <Link
@@ -386,7 +386,7 @@ export default function RegisterPage() {
         </div>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          © 2026 AERO. All rights reserved.
+          © 2026 TechNova. All rights reserved.
         </p>
       </motion.div>
     </div>

@@ -11,7 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CategoryMotionItem, CategoryPageMotion } from "@/components/motion/CategoryPageMotion";
+import {
+  CategoryMotionItem,
+  CategoryPageMotion,
+} from "@/components/motion/CategoryPageMotion";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -45,10 +48,7 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
 
-  const [category] = await Promise.all([
-    getCategoryBySlug(slug),
-    delay(1000),
-  ]);
+  const [category] = await Promise.all([getCategoryBySlug(slug), delay(1000)]);
 
   if (!category) notFound();
 

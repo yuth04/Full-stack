@@ -7,6 +7,8 @@ import { QueryProvider } from "@/components/provider/query-provider";
 import { Toaster } from "@/components/ui/toast";
 import { SmoothScroll } from "@/components/provider/SmoothScrollProvider";
 import { GoogleAuthProvider } from "@/components/provider/google-auth-provider";
+import { Footer } from "@/components/layout/footer/Footer";
+import { LiveChatWidget } from "@/components/support/LiveChatWidget";
 export const metadata: Metadata = {
   title: "Technova | Premium Electronics",
   description: "Shop the latest laptops, phones, and accessories.",
@@ -30,12 +32,12 @@ export default function RootLayout({
             >
               <QueryProvider>
                 <Navbar />
-
-                <main className="min-h-[calc(100vh-4rem)] pb-16 lg:pb-0">
-                  {children}
-                </main>
-
                 <Toaster />
+                <main className="min-h-[calc(100vh-4rem)]">
+                  {children}
+                  <LiveChatWidget />
+                </main>
+                <Footer />
               </QueryProvider>
             </ThemeProvider>
           </SmoothScroll>

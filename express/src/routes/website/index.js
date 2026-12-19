@@ -1,21 +1,12 @@
 "use strict";
 
 const express = require("express");
-const cors = require("cors");
+const corsMiddleware = require("../../middleware/apiCors"); 
 const websiteController = require("../../controllers/website/websiteController");
-const { getStorefrontAllowedOrigins } = require("../../services/website/storefrontConfig");
 
 const router = express.Router();
-const allowedOrigins = getStorefrontAllowedOrigins();
 
-router.use(cors({
-  origin(origin, callback) {
-    callback(null, !origin || allowedOrigins.includes(origin));
-  },
-  methods: ["GET", "HEAD", "OPTIONS"],
-  allowedHeaders: ["Content-Type"],
-  maxAge: 600,
-}));
+router.use(corsMiddleware);
 router.get("/products", websiteController.listProducts);
 router.get(
   "/products/:slug/availability",

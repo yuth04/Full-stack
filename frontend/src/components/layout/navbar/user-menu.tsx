@@ -223,7 +223,7 @@ export function UserMenu() {
               <DropdownMenuLabel className="px-2.5 py-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold">Welcome to AERO</p>
+                    <p className="text-sm font-semibold">Welcome to TechNova</p>
                     <p className="mt-0.5 text-xs font-normal text-muted-foreground">
                       Sign in to track orders &amp; saved gear
                     </p>

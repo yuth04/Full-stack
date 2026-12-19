@@ -12,12 +12,12 @@ export async function generateMetadata({
   const brands = await brandService.list();
   const brand = brands.find((b) => b.slug === slug);
 
-  if (!brand) return { title: "Brand not found | AERO" };
+  if (!brand) return { title: "Brand not found | TechNova" };
 
   return {
-    title: `${brand.name} | AERO`,
+    title: `${brand.name} | TechNova`,
     description:
-      brand.description ?? `Shop official ${brand.name} gear on AERO.`,
+      brand.description ?? `Shop official ${brand.name} gear on TechNova.`,
   };
 }
 

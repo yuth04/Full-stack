@@ -66,7 +66,7 @@ const sendRegisterOtpLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   passOnStoreError: true,
-  store: createRedisStore("aero:rl:reg:send:"),
+  store: createRedisStore("TechNova:rl:reg:send:"),
   keyGenerator: buildOtpKey,
   handler: (_req, res) => {
     return res.status(429).json({
@@ -84,7 +84,7 @@ const verifyRegisterOtpLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   passOnStoreError: true,
-  store: createRedisStore("aero:rl:reg:verify:"),
+  store: createRedisStore("technova:rl:reg:verify:"),
   keyGenerator: buildOtpKey,
   handler: (_req, res) => {
     return res.status(429).json({

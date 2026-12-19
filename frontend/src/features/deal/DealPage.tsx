@@ -61,7 +61,7 @@ export default function DealsPage() {
 
             <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
               Save on flagship laptops, smartphones, and daily tech essentials—curated
-              with verified AERO pricing.
+              with verified TechNova pricing.
             </p>
 
             {/* Feature Pills */}

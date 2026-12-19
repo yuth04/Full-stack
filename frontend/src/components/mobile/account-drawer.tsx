@@ -227,7 +227,7 @@ export function AccountDrawer({ open, onOpenChange }: AccountDrawerProps) {
               </div>
             </DrawerHeader>
 
-            <div className="mb-7 flex flex-col items-center text-center">
+            <div className="mb-6 flex flex-col items-center text-center">
               <div className="mb-5 flex size-20 items-center justify-center rounded-full bg-primary/5 text-muted-foreground">
                 <UserRound className="size-9 stroke-[1.4]" />
               </div>
@@ -268,7 +268,7 @@ export function AccountDrawer({ open, onOpenChange }: AccountDrawerProps) {
               </Link>
             </div>
 
-            <div className="mt-8 border-t border-border/60 pt-5">
+            <div className="mt-6 border-t border-border/60 pt-5">
               <p className="mb-4 text-[11px] font-semibold tracking-[0.15em] text-muted-foreground">
                 SUPPORT
               </p>
@@ -286,7 +286,7 @@ export function AccountDrawer({ open, onOpenChange }: AccountDrawerProps) {
                 <Link
                   href="/contact"
                   onClick={() => onOpenChange(false)}
-                  className="flex items-center gap-3 rounded-lg px-1 py-3 text-sm font-medium transition-colors hover:bg-muted"
+                  className="flex items-center gap-3 rounded-lg px-1 py-3 text-sm font-medium transition-colors hover:bg-muted mb-6"
                 >
                   <Phone className="size-4 text-muted-foreground" />
                   Contact Us

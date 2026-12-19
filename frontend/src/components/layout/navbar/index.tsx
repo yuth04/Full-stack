@@ -12,6 +12,7 @@ import { CartButton } from "./cart-button";
 import { ThemeToggle } from "../theme-toggle";
 import { WishlistNavButton } from "./wishlist-button";
 import { UserMenu } from "./user-menu";
+import { NotificationDrawer } from "@/components/notification/notifcationDrawer";
 
 const EASE_60FPS = [0.16, 1, 0.3, 1] as const;
 
@@ -105,6 +106,8 @@ export function Navbar() {
             className="flex flex-1 items-center justify-end gap-1.5 sm:gap-2.5"
           >
             <SearchBar />
+            <NotificationDrawer />
+
             <ThemeToggle />
             <WishlistNavButton />
             <CartButton />

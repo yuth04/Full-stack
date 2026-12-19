@@ -10,9 +10,6 @@ const {
   ProductVariant,
 } = require("../../../models");
 const inventoryService = require("../inventory/inventoryService");
-const {
-  getStorefrontWarehouseIds,
-} = require("./storefrontConfig");
 const websiteCache = require("./websiteCache");
 
 const MAX_LIMIT = 50;
@@ -382,9 +379,7 @@ const getProductListing = async (query, options = {}) => {
   }
 
   if (filters.inStockOnly) {
-    const inStockProductIds = await inventoryService.getPublicInStockProductIds({
-      warehouseIds: getStorefrontWarehouseIds(),
-    });
+    const inStockProductIds = await inventoryService.getPublicInStockProductIds();
     where.id = { [Op.in]: inStockProductIds };
   }
 
@@ -591,11 +586,9 @@ const getProductAvailability = async (value, query = {}) => {
       : null;
   }
 
-  const warehouseIds = getStorefrontWarehouseIds();
   const availableByVariant = await inventoryService.getPublicAvailability({
     productId: productData.id,
     variantIds,
-    warehouseIds,
   });
   const inStock = variantId !== null
     ? (availableByVariant.get(variantId) || 0) > 0

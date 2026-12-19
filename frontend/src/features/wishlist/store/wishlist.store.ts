@@ -44,7 +44,7 @@ export const useWishlistStore = create<WishlistState>()(
       clearWishlist: () => set({ items: [] }),
     }),
     {
-      name: "aero-wishlist",
+      name: "technova-wishlist",
       storage: createJSONStorage(() => localStorage),
     }
   )

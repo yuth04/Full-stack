@@ -8,7 +8,7 @@ const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_SECONDS = 15 * 60; // 15 minutes
 
 const failedAttemptsKey = (email) =>
-  `aero:auth:login:fail:${email.trim().toLowerCase()}`;
+  `technova:auth:login:fail:${email.trim().toLowerCase()}`;
 
 // 1. Burst & credential-stuffing limit per IP + email
 const loginRateLimiter = rateLimit({
@@ -18,7 +18,7 @@ const loginRateLimiter = rateLimit({
   legacyHeaders: false,
   passOnStoreError: true,
   store: new RedisStore({
-    prefix: "aero:rl:login:",
+    prefix: "technova:rl:login:",
     sendCommand: async (...args) => {
       await connectRedis();
       return redis.sendCommand(args);

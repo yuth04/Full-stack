@@ -43,6 +43,5 @@ services:
       DB_NAME: postgres
       DB_USER: postgres.skhsmrgqckcuwwxuetqb
       DB_PASSWORD: 4CQL4Z185pgoRqrX
-      STOREFRONT_ALLOWED_ORIGINS: http://localhost:4000
 volumes:
   redis_data:

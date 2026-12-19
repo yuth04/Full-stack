@@ -183,7 +183,7 @@ export function Footer() {
 
       {/* Bottom Footer */}
       <div className="container mx-auto flex flex-col items-center justify-between gap-4 border-t border-border px-4 pt-8 text-xs text-muted-foreground md:flex-row">
-        <p>© {COPYRIGHT_YEAR} AERO. All rights reserved.</p>
+        <p>© {COPYRIGHT_YEAR} TechNova. All rights reserved.</p>
 
         <div className="flex gap-6">
           <Link
