@@ -12,7 +12,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import {
   AccountDrawer,
   isAccountRouteActive,
-} from "@/components/mobile/account-drawer";
+} from "@/features/account/components/account-drawer";
 
 const NAV_LINKS = [
   { name: "Home", href: "/", icon: Home },

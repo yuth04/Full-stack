@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Product } from "../types/product.types";
 import { WishlistButton } from "../../../wishlist/components/WishlistButton";
@@ -13,6 +12,7 @@ interface ProductCardProps {
   product: Product;
   priority?: boolean;
   index?: number;
+  badge?: string;
 }
 
 const currencyFormatter = new Intl.NumberFormat("en-US", {
@@ -26,6 +26,7 @@ export function ProductCard({
   product,
   priority = false,
   index = 0,
+  badge,
 }: ProductCardProps) {
   if (!product.slug) return null;
 
@@ -45,7 +46,7 @@ export function ProductCard({
         y: -4,
         transition: { duration: 0.18, ease: EASE_60FPS },
       }}
-      className="group relative flex h-full w-full flex-col rounded-2xl border border-border/70 bg-card p-3 transition-[border-color,box-shadow] duration-150  hover:shadow-md will-change-transform sm:p-4"
+      className="group relative flex h-full w-full flex-col rounded-2xl border border-border/70 bg-card p-3 transition-[border-color,box-shadow] duration-150 hover:shadow-md will-change-transform sm:p-4"
     >
       {/* Image + Wishlist */}
       <div className="relative">
@@ -68,6 +69,12 @@ export function ProductCard({
             </div>
           )}
         </Link>
+
+        {badge && (
+          <Badge className="pointer-events-none bg-red-500 text-white font-semibold absolute left-3 top-3 z-10 rounded-full">
+            {badge}
+          </Badge>
+        )}
 
         {/* Keep positioning on the outer wrapper relative to the image container */}
         <motion.div
@@ -124,7 +131,7 @@ export function ProductCard({
           >
             <Link
               href={productUrl}
-              className="size-9 shrink-0 rounded-full sm:size-10"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/90 transition-colors hover:bg-muted sm:size-10"
               aria-label={`View ${product.name}`}
             >
               <ShoppingBag className="size-4" />

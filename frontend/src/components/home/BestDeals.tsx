@@ -48,8 +48,13 @@ export function BestDeals() {
       {/* Product Grid */}
       {!isPending && !isError && products.length > 0 && (
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {products.map((product, index) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              index={index}
+              badge={index === 0 ? "Best Deal" : undefined}
+            />
           ))}
         </div>
       )}

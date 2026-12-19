@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,7 +17,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useLogout } from "@/features/auth/hooks/useLogout"; 
+import { useLogout } from "@/features/auth/hooks/useLogout";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -52,10 +53,24 @@ function getRoleName(role: unknown): string {
 
 function getDisplayName(user: UserLike): string {
   if (!user) return "Account";
-  const candidates = [user.name, user.fullName, user.username];
-  for (const value of candidates) {
-    if (typeof value === "string" && value.trim()) return value.trim();
+
+  if (typeof user.name === "string" && user.name.trim()) {
+    return user.name.trim();
   }
+  if (typeof user.fullName === "string" && user.fullName.trim()) {
+    return user.fullName.trim();
+  }
+  if (typeof user.username === "string" && user.username.trim()) {
+    return user.username.trim();
+  }
+
+  const first =
+    typeof user.firstName === "string" ? user.firstName.trim() : "";
+  const last =
+    typeof user.lastName === "string" ? user.lastName.trim() : "";
+  const full = [first, last].filter(Boolean).join(" ");
+  if (full) return full;
+
   return "Account";
 }
 
@@ -97,6 +112,20 @@ export function AccountDrawer({ open, onOpenChange }: AccountDrawerProps) {
   const { user, isAuthenticated, isLoading } = useAuth();
   const logoutMutation = useLogout();
 
+  // Close drawer & remove overlay when resizing to desktop (lg: 1024px)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const handleChange = (e: MediaQueryListEvent | MediaQueryList) => {
+      if (e.matches) onOpenChange(false);
+    };
+
+    if (mq.matches) onOpenChange(false);
+    mq.addEventListener("change", handleChange);
+    return () => mq.removeEventListener("change", handleChange);
+  }, [onOpenChange]);
+
   const userRecord = user as UserLike;
 
   const displayName = getDisplayName(userRecord);
@@ -124,7 +153,7 @@ export function AccountDrawer({ open, onOpenChange }: AccountDrawerProps) {
         }
       />
 
-      <DrawerContent className="w-screen max-w-none max-h-[85dvh] rounded-t-[28px] border-border/60 bg-background px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-4">
+      <DrawerContent className="w-screen lg:hidden max-w-none max-h-[85dvh] rounded-t-[28px] border-border/60 bg-background px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-4">
         <DrawerDescription className="sr-only">
           {isAuthenticated
             ? "Manage your account, orders, addresses, and settings."
@@ -132,7 +161,6 @@ export function AccountDrawer({ open, onOpenChange }: AccountDrawerProps) {
         </DrawerDescription>
 
         {isLoading ? (
-          /* ===== LOADING SKELETON (prevents guest flash on refresh) ===== */
           <div className="space-y-4 py-4">
             <div className="flex items-center gap-3 border-b border-border/60 pb-4">
               <div className="size-12 shrink-0 animate-pulse rounded-full bg-muted" />
@@ -150,7 +178,6 @@ export function AccountDrawer({ open, onOpenChange }: AccountDrawerProps) {
             <div className="h-10 w-full animate-pulse rounded-lg bg-muted" />
           </div>
         ) : isAuthenticated ? (
-          /* ===== LOGGED-IN ACCOUNT MENU ===== */
           <>
             <DrawerHeader className="p-0 pb-4">
               <div className="flex items-center gap-3 border-b border-border/60 pb-4">
@@ -216,7 +243,6 @@ export function AccountDrawer({ open, onOpenChange }: AccountDrawerProps) {
             </DrawerFooter>
           </>
         ) : (
-          /* ===== GUEST ACCOUNT DRAWER ===== */
           <>
             <DrawerHeader className="p-0 pb-6">
               <div className="flex items-center gap-2">

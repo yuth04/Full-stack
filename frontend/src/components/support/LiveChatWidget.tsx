@@ -85,11 +85,11 @@ export function LiveChatWidget() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping, open]);
 
-  useEffect(() => {
-    if (open) {
-      inputRef.current?.focus();
-    }
-  }, [open]);
+  // useEffect(() => {
+  //   if (open) {
+  //     inputRef.current?.focus();
+  //   }
+  // }, [open]);
 
   useEffect(() => {
     return () => {

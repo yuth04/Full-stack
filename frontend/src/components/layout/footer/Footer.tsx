@@ -71,6 +71,7 @@ const footerLinks = {
   ],
   customerService: [
     { label: "Help Center", href: "/help" },
+    { label: "Contact", href: "/contact" },
     { label: "Shipping", href: "/shipping" },
     { label: "Returns", href: "/returns" },
     { label: "Track Order", href: "/track" },

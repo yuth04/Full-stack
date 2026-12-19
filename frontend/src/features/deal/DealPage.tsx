@@ -60,8 +60,8 @@ export default function DealsPage() {
             </h1>
 
             <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Save on flagship laptops, smartphones, and daily tech essentials—curated
-              with verified TechNova pricing.
+              Save on flagship laptops, smartphones, and daily tech
+              essentials—curated with verified TechNova pricing.
             </p>
 
             {/* Feature Pills */}
@@ -151,10 +151,7 @@ export default function DealsPage() {
 
       {/* Error */}
       {isError && (
-        <ProductErrorState
-          message={error?.message}
-          onRetry={() => refetch()}
-        />
+        <ProductErrorState message={error?.message} onRetry={() => refetch()} />
       )}
 
       {/* Empty */}
@@ -167,12 +164,18 @@ export default function DealsPage() {
         <>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
             {products.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                priority={index < 4}
-                index={index}
-              />
+              <div key={product.id} className="relative">
+                {page === 1 && index === 0 && (
+                  <Badge className="pointer-events-none absolute left-3 top-3 z-20 rounded-full">
+                    Best Deal
+                  </Badge>
+                )}
+                <ProductCard
+                  product={product}
+                  priority={index < 4}
+                  index={index}
+                />
+              </div>
             ))}
           </div>
 
