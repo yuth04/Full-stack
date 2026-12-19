@@ -27,18 +27,18 @@ export function Navbar() {
   return (
     <>
       <motion.header
-        initial={{ y: -20, opacity: 0 }}
+        initial={{ y: -12, opacity: 1 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.3, ease: EASE_60FPS }}
+        transition={{ duration: 0.25, ease: EASE_60FPS }}
         className={cn(
           "sticky top-0 z-50 w-full border-b transition-[background-color,border-color,box-shadow] duration-200 will-change-transform",
           isScrolled
-            ? "border-border/70 bg-background/85 shadow-xs backdrop-blur-md"
-            : "border-transparent bg-background/95 backdrop-blur-xs",
+            ? "border-border/70 bg-background/85 shadow-sm backdrop-blur-md"
+            : "border-transparent bg-background/95 backdrop-blur-sm",
         )}
       >
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center px-4 sm:px-6 lg:px-8">
-          {/* LEFT: AERO Wordmark Only */}
+          {/* LEFT: Technova Wordmark */}
           <div className="flex flex-1 items-center">
             <motion.div
               whileHover="hover"
@@ -68,7 +68,7 @@ export function Navbar() {
                     tap: { scale: 0.96, x: 0 },
                   }}
                   transition={{ duration: 0.2, ease: EASE_60FPS }}
-                  className="bg-gradient-to-r from-foreground via-foreground to-foreground/75 bg-clip-text text-xl font-extrabold tracking-tight text-transparent will-change-transform"
+                  className="bg-linear-to-r from-foreground via-foreground to-foreground/75 bg-clip-text text-xl font-extrabold tracking-tight text-transparent will-change-transform"
                 >
                   Technova
                 </motion.span>
@@ -87,9 +87,9 @@ export function Navbar() {
 
           {/* MIDDLE: Desktop Nav */}
           <motion.div
-            initial={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 1, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: 0.05, ease: EASE_60FPS }}
+            transition={{ duration: 0.25, delay: 0.04, ease: EASE_60FPS }}
             className="hidden items-center justify-center lg:flex"
           >
             <React.Suspense fallback={null}>
@@ -99,9 +99,9 @@ export function Navbar() {
 
           {/* RIGHT: Actions */}
           <motion.div
-            initial={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 1, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: 0.09, ease: EASE_60FPS }}
+            transition={{ duration: 0.25, delay: 0.08, ease: EASE_60FPS }}
             className="flex flex-1 items-center justify-end gap-1.5 sm:gap-2.5"
           >
             <SearchBar />
@@ -116,7 +116,7 @@ export function Navbar() {
       </motion.header>
 
       {/* MOBILE BOTTOM NAV */}
-      <React.Suspense fallback={<div className="h-10 w-10" />}>
+      <React.Suspense fallback={null}>
         <MobileNav />
       </React.Suspense>
     </>

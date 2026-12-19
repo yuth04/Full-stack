@@ -6,7 +6,6 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ChevronLeft,
-  Heart,
   Share2,
   Star,
   Minus,
@@ -64,8 +63,15 @@ export function ProductDetail({ product }: { product: Product }) {
   ];
   const specLabels = ["Display", "Storage", "Pro Chip", "5G Ready"];
 
+  const numericPrice = Number(product.price);
+  const formattedPrice = Number.isFinite(numericPrice)
+    ? currencyFormatter.format(numericPrice)
+    : currencyFormatter.format(0);
+
+  const selectedColor = DEFAULT_COLORS[activeColor] ?? DEFAULT_COLORS[0];
+
   const handleAddToCart = () => {
-    addItem(product, quantity, DEFAULT_COLORS[activeColor].name);
+    addItem(product, quantity, selectedColor.name);
 
     toast.add({
       title: "Added to cart",
@@ -74,21 +80,37 @@ export function ProductDetail({ product }: { product: Product }) {
     });
   };
 
+  const handleShare = async () => {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, url });
+      } else if (navigator.clipboard && url) {
+        await navigator.clipboard.writeText(url);
+        toast.add({ title: "Link copied", type: "success" });
+      }
+    } catch {
+      // User cancelled share sheet
+    }
+  };
+
   const quantityAndCart = (
-    <div className="flex items-center gap-3">
+    <div className="flex w-full items-center gap-3">
       <div className="flex h-12 shrink-0 items-center gap-4 rounded-full border px-4">
         <button
-          onClick={() => setQuantity(Math.max(1, quantity - 1))}
+          type="button"
+          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
           className="p-1 hover:text-primary"
           aria-label="Decrease quantity"
         >
           <Minus className="h-4 w-4" />
         </button>
-        <span className="w-4 text-center text-sm font-semibold">
+        <span className="w-5 text-center text-sm font-semibold">
           {quantity}
         </span>
         <button
-          onClick={() => setQuantity(quantity + 1)}
+          type="button"
+          onClick={() => setQuantity((q) => q + 1)}
           className="p-1 hover:text-primary"
           aria-label="Increase quantity"
         >
@@ -97,6 +119,7 @@ export function ProductDetail({ product }: { product: Product }) {
       </div>
 
       <Button
+        type="button"
         onClick={handleAddToCart}
         className="h-12 flex-1 rounded-full text-base"
       >
@@ -107,7 +130,7 @@ export function ProductDetail({ product }: { product: Product }) {
   );
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-28 sm:px-6 lg:px-8 lg:pb-10 lg:py-8">
+    <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-36 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
       <div className="mb-6 flex items-center justify-between">
         <Link
           href="/products"
@@ -124,6 +147,8 @@ export function ProductDetail({ product }: { product: Product }) {
             className="size-9 rounded-full"
           />
           <button
+            type="button"
+            onClick={handleShare}
             className="inline-flex size-9 items-center justify-center rounded-full text-foreground hover:bg-muted"
             aria-label="Share"
           >
@@ -133,15 +158,16 @@ export function ProductDetail({ product }: { product: Product }) {
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
-        <div className="flex gap-3 lg:sticky lg:top-8 lg:self-start">
+        <div className="flex gap-3 lg:sticky lg:top-24 lg:self-start">
           <div className="flex w-16 flex-col gap-2">
             {images.map((img, i) => (
               <button
                 key={i}
+                type="button"
                 onClick={() => setActiveImage(i)}
                 className={`relative aspect-square w-full overflow-hidden rounded-xl border bg-muted transition-all ${
                   activeImage === i
-                    ? "ring-2 ring-primary border-transparent"
+                    ? "border-transparent ring-2 ring-primary"
                     : "border-border opacity-80 hover:opacity-100"
                 }`}
               >
@@ -182,23 +208,13 @@ export function ProductDetail({ product }: { product: Product }) {
 
         <div className="flex flex-col">
           <div>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">
-                  {product.name}
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {product.category?.name ?? "256GB"} ·{" "}
-                  {product.brand?.name ?? "Titanium Blue"}
-                </p>
-              </div>
-              <button
-                className="mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-red-500 lg:hidden"
-                aria-label="Wishlist"
-              >
-                <Heart className="h-5 w-5" />
-              </button>
-            </div>
+            <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">
+              {product.name}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {product.category?.name ?? "256GB"} ·{" "}
+              {product.brand?.name ?? "Titanium Blue"}
+            </p>
 
             <div className="mt-2 flex items-center gap-1.5 text-xs">
               <div className="flex items-center gap-0.5 text-amber-400">
@@ -212,17 +228,17 @@ export function ProductDetail({ product }: { product: Product }) {
           </div>
 
           <p className="mt-4 text-2xl font-bold lg:text-3xl">
-            {currencyFormatter.format(Number(product.price))}
+            {formattedPrice}
           </p>
 
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {product.description}
+            {product.description || "No description available."}
           </p>
 
           <div className="mt-6 grid grid-cols-4 gap-2">
             {specsHighlight.map((spec, i) => (
               <div
-                key={i}
+                key={specLabels[i]}
                 className="rounded-xl bg-muted/60 px-2 py-3 text-center"
               >
                 <p className="text-sm font-bold">{spec}</p>
@@ -235,14 +251,17 @@ export function ProductDetail({ product }: { product: Product }) {
 
           <div className="mt-6">
             <p className="mb-2.5 text-xs font-medium text-muted-foreground">
-              Color
+              Color:{" "}
+              <span className="text-foreground">{selectedColor.name}</span>
             </p>
             <div className="flex gap-3">
               {DEFAULT_COLORS.map((c, i) => (
                 <button
                   key={c.name}
+                  type="button"
                   onClick={() => setActiveColor(i)}
                   aria-label={c.name}
+                  aria-pressed={activeColor === i}
                   className={`size-8 rounded-full ${c.class} transition-transform ${
                     activeColor === i
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
@@ -253,7 +272,7 @@ export function ProductDetail({ product }: { product: Product }) {
             </div>
           </div>
 
-          <div className="mt-8 hidden lg:block">
+          <div className="mt-8 ">
             <p className="mb-2.5 text-xs font-medium text-muted-foreground">
               Quantity
             </p>
@@ -273,12 +292,6 @@ export function ProductDetail({ product }: { product: Product }) {
               30-Day Returns
             </div>
           </div>
-        </div>
-      </div>
-
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-4 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-7xl items-center gap-3">
-          {quantityAndCart}
         </div>
       </div>
 

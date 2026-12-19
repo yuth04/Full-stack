@@ -272,6 +272,9 @@ export default function LoginPage() {
             className="mb-4 will-change-transform"
           >
             <GoogleLoginButton
+              isLoading={googleMutation.isPending}
+              isSuccess={googleMutation.isSuccess}
+              disabled={isBusy}
               onSuccess={(credential) => {
                 googleMutation.mutate(credential, {
                   onSuccess: () => {
@@ -280,17 +283,10 @@ export default function LoginPage() {
                       description: "Welcome back!",
                       type: "success",
                     });
-
-                    router.replace('/');
+                    window.dispatchEvent(new Event("auth-change"));
+                    googleMutation.reset();
+                    router.replace("/");
                     router.refresh();
-                  },
-                  onError: (error: any) => {
-                    toast.add({
-                      title: "Google login failed",
-                      description:
-                        error?.response?.data?.message || "Please try again.",
-                      type: "error",
-                    });
                   },
                 });
               }}

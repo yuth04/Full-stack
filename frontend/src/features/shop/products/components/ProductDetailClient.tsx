@@ -8,6 +8,7 @@ import { useProduct } from "../hooks/useProducts";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const EASE_60FPS = [0.16, 1, 0.3, 1] as const;
+const THUMB_SKELETONS = [0, 1, 2, 3] as const;
 
 export function ProductDetailClient({ slug }: { slug: string }) {
   const {
@@ -18,15 +19,23 @@ export function ProductDetailClient({ slug }: { slug: string }) {
     refetch,
   } = useProduct(slug);
 
+  const errorMessage =
+    (
+      error as {
+        response?: { data?: { message?: string } };
+        message?: string;
+      } | null
+    )?.response?.data?.message ?? error?.message;
+
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       {isPending ? (
         <motion.div
-          key="loading"
+          key={`loading-${slug}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: EASE_60FPS }}
+          transition={{ duration: 0.16, ease: EASE_60FPS }}
           className="mx-auto max-w-7xl px-4 py-8 pb-24 sm:px-6 lg:px-8 lg:py-10 lg:pb-12"
         >
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
@@ -34,7 +43,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
             <div className="space-y-3">
               <Skeleton className="aspect-square w-full rounded-3xl" />
               <div className="grid grid-cols-4 gap-2.5">
-                {Array.from({ length: 4 }).map((_, i) => (
+                {THUMB_SKELETONS.map((i) => (
                   <Skeleton key={i} className="aspect-square rounded-xl" />
                 ))}
               </div>
@@ -62,16 +71,18 @@ export function ProductDetailClient({ slug }: { slug: string }) {
         </motion.div>
       ) : isError || !product ? (
         <motion.div
-          key="error"
+          key={`error-${slug}`}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.25, ease: EASE_60FPS }}
+          transition={{ duration: 0.22, ease: EASE_60FPS }}
           className="mx-auto max-w-3xl px-4 py-16 will-change-transform"
         >
           <ProductErrorState
-            message={error?.message}
-            onRetry={() => refetch()}
+            message={errorMessage}
+            onRetry={() => {
+              void refetch();
+            }}
           />
         </motion.div>
       ) : (
@@ -80,7 +91,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.3, ease: EASE_60FPS }}
+          transition={{ duration: 0.28, ease: EASE_60FPS }}
           className="will-change-transform"
         >
           <ProductDetail product={product} />
