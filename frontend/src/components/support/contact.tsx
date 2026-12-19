@@ -311,7 +311,7 @@ export default function ContactPage() {
                     <Select
                       value={formData.topic}
                       onValueChange={(val) => {
-                        setFormData({ ...formData, topic: val });
+                        setFormData({ ...formData, topic: val ?? "" });
                         setTopicError(false);
                       }}
                     >
