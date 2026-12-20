@@ -51,3 +51,21 @@ export interface RegisterOtpResponse {
   email: string;
   expiresIn: number;
 }
+export interface GoogleAuthResponse {
+  success: boolean;
+  message: string;
+  data: {
+    token: string;
+    user: {
+      id: number;
+      firstName: string;
+      lastName: string;
+      email: string;
+      role: {
+        id: number;
+        name: string;
+      };
+      permissions: string[];
+    };
+  };
+}

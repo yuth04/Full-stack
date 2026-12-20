@@ -236,7 +236,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={isBusy}
-                className="group h-11 w-full disabled:opacity-60"
+                className="group h-11 w-full dark:bg-green-700 dark:text-white disabled:opacity-60"
               >
                 {loginMutation.isPending ? (
                   <>
@@ -275,6 +275,7 @@ export default function LoginPage() {
               isLoading={googleMutation.isPending}
               isSuccess={googleMutation.isSuccess}
               disabled={isBusy}
+              
               onSuccess={(credential) => {
                 googleMutation.mutate(credential, {
                   onSuccess: () => {

@@ -31,11 +31,26 @@ export function GoogleLoginButton({
   );
 
   React.useEffect(() => {
+    if (successTimeoutRef.current) {
+      clearTimeout(successTimeoutRef.current);
+      successTimeoutRef.current = null;
+    }
+
     if (isLoading) {
       setShowSuccess(false);
-      if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
+      return;
     }
-  }, [isLoading]);
+
+    if (isSuccess) {
+      setShowSuccess(true);
+      successTimeoutRef.current = setTimeout(() => {
+        setShowSuccess(false);
+      }, 1500);
+    } else {
+      setShowSuccess(false);
+    }
+  }, [isLoading, isSuccess]);
+
   React.useEffect(() => {
     return () => {
       if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
@@ -51,7 +66,6 @@ export function GoogleLoginButton({
       return;
     }
 
-    setShowSuccess(false);
     onSuccess(response.credential);
   };
 

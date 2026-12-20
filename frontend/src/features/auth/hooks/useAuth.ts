@@ -13,7 +13,9 @@ export function useAuth() {
   const query = useQuery({
     queryKey: authKeys.me(),
     queryFn: authService.me,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,              
+    refetchOnMount: "always",   
+    refetchOnWindowFocus: true,
     retry: false,
   });
 

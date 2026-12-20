@@ -72,7 +72,7 @@ export function UserMenu() {
     setOpen(false);
     logoutMutation.mutate(undefined, {
       onSuccess: () => {
-        router.push("/");
+        router.push("/login");
         router.refresh();
       },
     });

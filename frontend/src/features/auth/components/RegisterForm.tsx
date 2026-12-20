@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Eye,
@@ -23,18 +22,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 
 import { useRegister } from "@/features/auth/hooks/useRegister";
-import type {
-  RegisterPayload,
-  AuthUser,
-} from "@/features/auth/types/auth.types";
+import type { RegisterPayload } from "@/features/auth/types/auth.types";
 import { toast } from "@/components/ui/toast";
 import { GoogleLoginButton } from "./google-login-button";
-import { CredentialResponse } from "@react-oauth/google";
 import { useGoogleAuth } from "../hooks/useGoogleAuth";
 
 const EASE_60FPS = [0.16, 1, 0.3, 1] as const;
-
-const AUTH_TOKEN_KEY = "token";
 
 function getErrorMessage(error: unknown, fallback: string) {
   if (typeof error === "object" && error !== null) {
@@ -51,7 +44,6 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
 
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
@@ -66,6 +58,8 @@ export default function RegisterPage() {
   const [localError, setLocalError] = React.useState("");
   const googleMutation = useGoogleAuth();
   const registerMutation = useRegister();
+
+  const isBusy = registerMutation.isPending || googleMutation.isPending;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -116,7 +110,7 @@ export default function RegisterPage() {
           type: "success",
         });
 
-        router.push(`/verify-otp?email=${encodeURIComponent(payload.email)}`);
+        router.push(`/register/verify?email=${encodeURIComponent(payload.email)}`);
       },
     });
   };
@@ -128,7 +122,12 @@ export default function RegisterPage() {
           registerMutation.error,
           "Registration failed. Please try again.",
         )
-      : "");
+      : googleMutation.isError
+        ? getErrorMessage(
+            googleMutation.error,
+            "Google registration failed. Please try again.",
+          )
+        : "");
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
@@ -316,7 +315,7 @@ export default function RegisterPage() {
             {/* Submit */}
             <Button
               type="submit"
-              disabled={registerMutation.isPending}
+              disabled={isBusy}
               className="mt-2 h-11 w-full rounded-xl font-semibold"
             >
               {registerMutation.isPending ? (
@@ -340,9 +339,12 @@ export default function RegisterPage() {
             </span>
             <Separator className="flex-1" />
           </div>
+
           <div className="mb-4">
-            {/* Google Login */}
             <GoogleLoginButton
+              isLoading={googleMutation.isPending}
+              isSuccess={googleMutation.isSuccess}
+              disabled={isBusy}
               onSuccess={(credential) => {
                 googleMutation.mutate(credential, {
                   onSuccess: () => {
@@ -351,15 +353,15 @@ export default function RegisterPage() {
                       description: "Your account is ready!",
                       type: "success",
                     });
-
+                    window.dispatchEvent(new Event("auth-change"));
+                    googleMutation.reset();
                     router.replace("/");
                     router.refresh();
                   },
-                  onError: (error: any) => {
+                  onError: (error: unknown) => {
                     toast.add({
                       title: "Google registration failed",
-                      description:
-                        error?.response?.data?.message || "Please try again.",
+                      description: getErrorMessage(error, "Please try again."),
                       type: "error",
                     });
                   },
@@ -374,6 +376,7 @@ export default function RegisterPage() {
               }}
             />
           </div>
+
           <p className="text-center text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link

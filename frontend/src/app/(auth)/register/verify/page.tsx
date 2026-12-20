@@ -1,13 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { OtpVerificationForm } from "@/features/auth/components/OptForm";
-
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  useRegister,
-  useVerifyRegisterOtp,
-} from "@/features/auth/hooks/useRegister";
+import { OtpVerificationForm } from "@/features/auth/components/OptForm";
+import { useVerifyRegisterOtp } from "@/features/auth/hooks/useRegister";
 import { toast } from "@/components/ui/toast";
 import { authKeys } from "@/features/auth/lib/auth.key";
 
@@ -17,9 +13,7 @@ export default function OtpVerificationPage() {
   const queryClient = useQueryClient();
 
   const email = searchParams.get("email") ?? "";
-
   const verifyOtpMutation = useVerifyRegisterOtp();
-  const registerMutation = useRegister();
 
   const handleVerifyOtp = (otp: string) => {
     if (!email) {
@@ -38,17 +32,14 @@ export default function OtpVerificationPage() {
         onSuccess: (response) => {
           const { token, user } = response.data;
 
-          localStorage.setItem("token", token);
+          if (token) {
+            localStorage.setItem("token", token);
+          }
 
           queryClient.setQueryData(authKeys.me(), user);
-
-          queryClient.invalidateQueries({
-            queryKey: ["orders"],
-          });
-
-          queryClient.invalidateQueries({
-            queryKey: ["wishlist"],
-          });
+          queryClient.invalidateQueries({ queryKey: ["orders"] });
+          queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+          window.dispatchEvent(new Event("auth-change"));
 
           toast.add({
             title: "Account created",
@@ -59,12 +50,18 @@ export default function OtpVerificationPage() {
           router.replace("/");
           router.refresh();
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
+          const message =
+            typeof error === "object" &&
+            error !== null &&
+            "response" in error
+              ? (error as { response?: { data?: { message?: string } } })
+                  .response?.data?.message
+              : undefined;
+
           toast.add({
             title: "Verification failed",
-            description:
-              error.response?.data?.message ??
-              "Invalid or expired verification code.",
+            description: message ?? "Invalid or expired verification code.",
             type: "error",
           });
         },
@@ -81,11 +78,7 @@ export default function OtpVerificationPage() {
       type: "success",
     });
   };
-  // toast.add({
-  //   title: "Couldn't resend code",
-  //   description: err.response?.data?.message ?? "Please try again in a moment.",
-  //   type: "error",
-  // });
+
   return (
     <OtpVerificationForm
       email={email}
@@ -93,7 +86,7 @@ export default function OtpVerificationPage() {
       onResend={handleResendOtp}
       onBack={() => router.push("/register")}
       isVerifying={verifyOtpMutation.isPending}
-      isResending={registerMutation.isPending}
+      isResending={false}
     />
   );
 }
