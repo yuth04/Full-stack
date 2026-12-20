@@ -11,6 +11,7 @@ const {
   logout,
   verifyRegisterOtp,
   googleLogin,
+  
 } = require("../../controllers/auth/authController");
 
 const authenticate = require("../../middleware/authMiddleware");
@@ -25,6 +26,7 @@ const {
   verifyRegisterOtpLimiter,
 } = require("../../middleware/rateLimiters");
 const { refreshToken } = require("../../controllers/auth/refreshController");
+const { resendRegisterOtp } = require("../../services/auth/registerOtpService");
 
 // Registration: validate input and send OTP
 router.post(
@@ -32,7 +34,11 @@ router.post(
   sendRegisterOtpLimiter,
   register
 );
-
+router.post(
+  "/register/resend-otp",
+  sendRegisterOtpLimiter,
+  resendRegisterOtp,
+);
 // Verify OTP and create account
 router.post(
   "/register/verify-otp",

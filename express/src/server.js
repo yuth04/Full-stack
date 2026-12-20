@@ -26,7 +26,10 @@ app.use(express.urlencoded({ extended: true }));
 
 // Static uploads
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
+app.use((req, res, next) => {
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
 // Health check
 app.get("/api/v1/health", (req, res) => {
     return res.status(200).json({

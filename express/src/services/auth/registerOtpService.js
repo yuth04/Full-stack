@@ -8,7 +8,7 @@ const { redis, connectRedis } = require("../../../config/redis");
 const { sendOtpEmail } = require("../mail/otpMailer");
 
 const DEFAULT_ROLE = "customer";
-const OTP_TTL_SECONDS = 600; // 10 minutes
+const OTP_TTL_SECONDS = 60;
 const MAX_OTP_ATTEMPTS = 5;
 
 const getOtpRedisKey = (email) => `technova:register:otp:${email}`;
@@ -80,11 +80,10 @@ const getActiveDefaultRole = async (roleId = null) => {
 
 const ensureEmailNotRegistered = async (normalizedEmail) => {
     const existingUser = await User.unscoped().findOne({
-        where: sqlWhere(fn("LOWER", col("email")), normalizedEmail),
+        paranoid: false,
+        where: sqlWhere(fn("LOWER", fn("TRIM", col("email"))), normalizedEmail),
         attributes: ["id", "email"],
     });
-
-    // console.log("[REGISTER CHECK]", { normalizedEmail, found: existingUser?.id ?? null });
 
     if (existingUser) {
         throw new AuthServiceError(409, "Email is already registered.");
@@ -146,6 +145,88 @@ const sendRegisterOtp = async ({
     };
 };
 
+// const verifyRegisterOtp = async ({ email, otp }) => {
+//     const normalizedEmail = email?.trim().toLowerCase();
+//     const cleanOtp = String(otp ?? "").trim();
+
+//     if (!normalizedEmail || !/^\d{6}$/.test(cleanOtp)) {
+//         throw new AuthServiceError(
+//             400,
+//             "Valid email and 6-digit OTP are required.",
+//         );
+//     }
+
+//     await connectRedis();
+
+//     const redisKey = getOtpRedisKey(normalizedEmail);
+//     const rawPending = await redis.get(redisKey);
+
+//     if (!rawPending) {
+//         throw new AuthServiceError(
+//             400,
+//             "Verification code has expired or does not exist.",
+//         );
+//     }
+
+//     const pending = JSON.parse(rawPending);
+
+//     if (pending.attempts >= MAX_OTP_ATTEMPTS) {
+//         await redis.del(redisKey);
+//         throw new AuthServiceError(
+//             429,
+//             "Too many invalid attempts. Please request a new code.",
+//         );
+//     }
+
+//     const incomingHash = hashOtp(cleanOtp);
+//     const pendingBuf = Buffer.from(pending.otpHash || "", "hex");
+//     const incomingBuf = Buffer.from(incomingHash, "hex");
+//     const isValidOtp =
+//         pendingBuf.length === incomingBuf.length &&
+//         crypto.timingSafeEqual(pendingBuf, incomingBuf);
+
+//     if (!isValidOtp) {
+//         pending.attempts += 1;
+//         const ttl = await redis.ttl(redisKey);
+//         const remainingTtl = ttl > 0 ? ttl : OTP_TTL_SECONDS;
+//         await redis.set(redisKey, JSON.stringify(pending), { EX: remainingTtl });
+
+//         throw new AuthServiceError(400, "Invalid verification code.");
+//     }
+
+//     await ensureEmailNotRegistered(normalizedEmail);
+//     const defaultRole = await getActiveDefaultRole(pending.roleId);
+
+//     const createdUser = await User.create(
+//         {
+//             firstName: pending.firstName,
+//             lastName: pending.lastName,
+//             email: pending.email,
+//             password: pending.passwordHash,
+//             isActive: true,
+//             lastLoginAt: new Date(),
+//             roleId: defaultRole.id,
+//         },
+//         { hooks: false },
+//     );
+
+//     await redis.del(redisKey);
+
+//     const userWithRole = await User.findByPk(createdUser.id, {
+//         include: [
+//             {
+//                 model: Role,
+//                 as: "role",
+//                 attributes: ["id", "name", "description", "isActive"],
+//             },
+//         ],
+//     });
+
+//     return {
+//         userModel: userWithRole || createdUser,
+//         roleId: defaultRole.id,
+//     };
+// };
 const verifyRegisterOtp = async ({ email, otp }) => {
     const normalizedEmail = email?.trim().toLowerCase();
     const cleanOtp = String(otp ?? "").trim();
@@ -180,22 +261,45 @@ const verifyRegisterOtp = async ({ email, otp }) => {
     }
 
     const incomingHash = hashOtp(cleanOtp);
-    const isValidOtp = crypto.timingSafeEqual(
-        Buffer.from(pending.otpHash, "hex"),
-        Buffer.from(incomingHash, "hex"),
-    );
+    const pendingBuf = Buffer.from(pending.otpHash || "", "hex");
+    const incomingBuf = Buffer.from(incomingHash, "hex");
+    const isValidOtp =
+        pendingBuf.length === incomingBuf.length &&
+        crypto.timingSafeEqual(pendingBuf, incomingBuf);
 
     if (!isValidOtp) {
-        pending.attempts += 1;
+        const nextAttempts = pending.attempts + 1;
+        if (nextAttempts >= MAX_OTP_ATTEMPTS) {
+            await redis.del(redisKey);
+            throw new AuthServiceError(
+                429,
+                "Too many invalid attempts. Please request a new code.",
+            );
+        }
+
         const ttl = await redis.ttl(redisKey);
-        const remainingTtl = ttl > 0 ? ttl : OTP_TTL_SECONDS;
-        await redis.set(redisKey, JSON.stringify(pending), { EX: remainingTtl });
+        if (ttl <= 0) {
+            await redis.del(redisKey).catch(() => { });
+            throw new AuthServiceError(
+                400,
+                "Verification code has expired or does not exist.",
+            );
+        }
+
+        await redis.set(
+            redisKey,
+            JSON.stringify({ ...pending, attempts: nextAttempts }),
+            { EX: ttl },
+        );
 
         throw new AuthServiceError(400, "Invalid verification code.");
     }
 
     await ensureEmailNotRegistered(normalizedEmail);
     const defaultRole = await getActiveDefaultRole(pending.roleId);
+
+    // Claim the pending OTP before inserting so concurrent requests cannot double-create
+    await redis.del(redisKey);
 
     const createdUser = await User.create(
         {
@@ -210,9 +314,8 @@ const verifyRegisterOtp = async ({ email, otp }) => {
         { hooks: false },
     );
 
-    await redis.del(redisKey);
-
-    const userWithRole = await User.findByPk(createdUser.id, {
+    const userWithRole = await User.unscoped().findByPk(createdUser.id, {
+        paranoid: false,
         include: [
             {
                 model: Role,
@@ -227,9 +330,51 @@ const verifyRegisterOtp = async ({ email, otp }) => {
         roleId: defaultRole.id,
     };
 };
+// Resend
+const resendRegisterOtp = async (email) => {
+    const normalizedEmail = email?.trim().toLowerCase();
+    if (!normalizedEmail) {
+        throw new AuthServiceError(400, "Valid email is required.");
+    }
 
+    await ensureEmailNotRegistered(normalizedEmail);
+    await connectRedis();
+
+    const redisKey = getOtpRedisKey(normalizedEmail);
+    const rawPending = await redis.get(redisKey);
+
+    if (!rawPending) {
+        throw new AuthServiceError(
+            400,
+            "No pending registration found. Please register again.",
+        );
+    }
+
+    const pending = JSON.parse(rawPending);
+    const otp = generateSixDigitOtp();
+
+    const updatedPending = {
+        ...pending,
+        otpHash: hashOtp(otp),
+        attempts: 0,
+    };
+
+    await redis.set(redisKey, JSON.stringify(updatedPending), {
+        EX: OTP_TTL_SECONDS,
+    });
+
+    await sendOtpEmail({
+        to: normalizedEmail,
+        firstName: pending.firstName,
+        otp,
+        expiresMinutes: OTP_TTL_SECONDS / 60,
+    });
+
+    return { email: normalizedEmail, expiresIn: OTP_TTL_SECONDS };
+};
 module.exports = {
     AuthServiceError,
     sendRegisterOtp,
     verifyRegisterOtp,
+    resendRegisterOtp,
 };

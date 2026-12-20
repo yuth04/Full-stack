@@ -62,7 +62,7 @@ function buildOtpKey(req) {
 // Strict limit on sending/resending registration OTPs (5 requests per 15 min per IP + email)
 const sendRegisterOtpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 5,
+  limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   passOnStoreError: true,
