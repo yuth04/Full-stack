@@ -54,13 +54,13 @@ const normalize = (s?: string | null) =>
 
 const getLandingPath = (permissions: string[] = [], isSuperAdmin = false) => {
   if (isSuperAdmin) return "/dashboard";
+
   return (
     LANDING_ROUTES.find(([permission]) =>
       permissions.includes(permission),
-    )?.[1] ?? "/dashboard"
+    )?.[1] ?? "/"
   );
 };
-
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();

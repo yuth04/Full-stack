@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const persistSession = React.useCallback(
     (nextUser: User, tokenOverride?: string) => {
       const token = tokenOverride ?? localStorage.getItem("token");
-      const roleName = nextUser.role?.name || "customer";
+      const roleName = nextUser.role?.name?.trim() || "unknown";
 
       if (token) {
         localStorage.setItem("token", token);
