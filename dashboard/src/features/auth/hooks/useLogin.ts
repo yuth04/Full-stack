@@ -7,40 +7,62 @@ import { useAuth } from "../components/AuthProvider";
 import { toast } from "@/components/ui/toast";
 import type { User } from "../types/auth.type";
 
+const normalizeRole = (role?: string | null) =>
+  (role ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+
+const ADMIN_ROLES = ["admin", "superadmin", "staff"];
+
 export function useLogin() {
   const { login } = useAuth();
   const router = useRouter();
 
   return useMutation({
     mutationFn: loginApi,
+
     onSuccess: (res) => {
       const { user, token, permissions } = res.data;
 
-      // Merge permissions from data.permissions into user.permissions
       const userWithPermissions: User = {
         ...user,
         permissions: permissions ?? user.permissions ?? [],
       };
 
-      const role = user.role?.name?.toLowerCase();
+      const role = normalizeRole(userWithPermissions.role?.name);
 
-      login(userWithPermissions, token);
-
-      if (role !== "customer") {
+      // Block customers from the admin login page.
+      if (role === "customer") {
         toast.add({
-          type: "success",
-          description: "Welcome back! You have successfully logged in!",
+          type: "error",
+          description:
+            "Access denied. Customer accounts cannot access the admin portal.",
         });
-        router.replace("/dashboard");
         return;
       }
 
+      // Reject unknown or unauthorized roles.
+      if (!ADMIN_ROLES.includes(role)) {
+        toast.add({
+          type: "error",
+          description:
+            "Your account is not authorized to access the admin portal.",
+        });
+        return;
+      }
+
+      // Only authorized admin roles can establish a frontend session.
+      login(userWithPermissions, token);
+
       toast.add({
         type: "success",
-        description: "Welcome back!",
+        description: "Welcome back! You have successfully logged in!",
       });
-      router.replace("/");
+
+      router.replace("/dashboard");
     },
+
     onError: (error) => {
       toast.add({
         type: "error",
