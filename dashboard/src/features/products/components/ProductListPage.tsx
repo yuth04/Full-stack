@@ -40,9 +40,8 @@ export function ProductListPage() {
     categoryId,
     brandId,
   );
-
   const products = data?.data ?? [];
-
+  const pagination = data?.pagination;
   const handleAddProduct = () => {
     setEditing(null);
     setFormOpen(true);
@@ -145,8 +144,8 @@ export function ProductListPage() {
           <DataTable
             columns={ProductColumns}
             data={products}
-            page={data?.pagination.current_page ?? page}
-            totalPages={data?.pagination.last_page ?? 1}
+            page={pagination?.current_page ?? pagination?.page ?? page}
+            totalPages={pagination?.last_page ?? pagination?.totalPages ?? 1}
             onPageChange={setPage}
             isFetching={isFetching}
             onAddProduct={handleAddProduct}

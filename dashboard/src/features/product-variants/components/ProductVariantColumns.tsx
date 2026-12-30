@@ -41,7 +41,7 @@ export const ProductVariantColumns: ColumnDef<ProductVariant>[] = [
     cell: ({ row }) => (
       <div className="min-w-[140px]">
         <p>
-          {row.original.product?.productName ?? `Product #${row.productId}`}
+          {row.original.product?.productName ?? `Product #${row.original.productId}`}
         </p>
         <p className="text-xs text-muted-foreground">
           Product #{row.original.productId}

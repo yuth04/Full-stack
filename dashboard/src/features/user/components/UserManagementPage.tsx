@@ -39,7 +39,7 @@ export function UsersManagementPage() {
   } = useRoles("", canAssignRole);
 
   // Match backend response: data.data.items
-  const users = data?.data?.items ?? [];
+  const users = data?.data ?? [];
   const roles = rolesResponse?.data ?? [];
 
   const normalizedSearch = search.trim().toLowerCase();
@@ -51,7 +51,7 @@ export function UsersManagementPage() {
   });
 
   // Match backend response: data.data.pagination.totalPages
-  const totalPages = Math.max(data?.data?.pagination?.totalPages ?? 1, 1);
+  const totalPages = Math.max(data?.pagination?.totalPages ?? 1, 1);
 
   React.useEffect(() => {
     if (page > totalPages) {

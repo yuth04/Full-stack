@@ -77,13 +77,10 @@ export function CategoryListPage() {
     useCategoryList(page, PAGE_SIZE, search);
   const categories = data?.data ?? [];
   const totalPages = Math.max(data?.pagination.last_page ?? 1, 1);
-
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
 
-  // TanStack Table is intentionally used despite the React Compiler warning.
-  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: categories,
     columns: CategoryColumns,

@@ -43,7 +43,9 @@ const variantSearch: FilterFn<ProductVariant> = (
   _columnId,
   filterValue,
 ) => {
-  const search = String(filterValue ?? "").trim().toLowerCase();
+  const search = String(filterValue ?? "")
+    .trim()
+    .toLowerCase();
   if (!search) return true;
 
   const variant = row.original;
@@ -80,8 +82,9 @@ export function ProductVariantListPage() {
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingVariant, setEditingVariant] =
     React.useState<ProductVariant | null>(null);
-  const [deleteTarget, setDeleteTarget] =
-    React.useState<ProductVariant | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<ProductVariant | null>(
+    null,
+  );
   const { can } = usePermissions();
   const canCreate = can("product_variant.create");
   const canUpdate = can("product_variant.update");
@@ -97,8 +100,10 @@ export function ProductVariantListPage() {
     refetch,
   } = useProductVariantPage(page, PAGE_SIZE);
   const variants = React.useMemo(() => data?.data ?? [], [data?.data]);
-  const totalPages = Math.max(data?.pagination.last_page ?? 1, 1);
-
+  const totalPages = Math.max(
+    data?.pagination.last_page ?? data?.pagination.totalPages ?? 1,
+    1,
+  );
   React.useEffect(() => {
     if (!isPlaceholderData && page > totalPages) {
       setPage(totalPages);
@@ -141,7 +146,9 @@ export function ProductVariantListPage() {
         <div className="rounded-full bg-destructive/10 p-4">
           <Boxes className="size-7 text-destructive" />
         </div>
-        <h1 className="text-lg font-semibold">Unable to load product variants</h1>
+        <h1 className="text-lg font-semibold">
+          Unable to load product variants
+        </h1>
         <p className="max-w-md text-sm text-muted-foreground">
           {error.message || "Something went wrong while loading variants."}
         </p>
@@ -167,7 +174,8 @@ export function ProductVariantListPage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage variant names, SKUs, pricing, and status across your products.
+            Manage variant names, SKUs, pricing, and status across your
+            products.
           </p>
         </div>
         {canCreate && (

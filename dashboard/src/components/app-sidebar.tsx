@@ -160,7 +160,14 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const displayName = [user?.firstName, user?.lastName]
     .filter(Boolean)
     .join(" ");
-
+  const navUser = React.useMemo(
+    () => ({
+      name: displayName || "VENDO user",
+      email: user?.email ?? "",
+      avatar: user?.avatar || "/avatars/shadcn.jpg",
+    }),
+    [displayName, user?.email, user?.avatar],
+  );
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -170,15 +177,8 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={data.navMain} />
       </SidebarContent>
-
       <SidebarFooter>
-        <NavUser
-          user={{
-            name: displayName || "VENDO user",
-            email: user?.email ?? "",
-            avatar: user?.avatar || "/avatars/shadcn.jpg",
-          }}
-        />
+        <NavUser />
       </SidebarFooter>
 
       <SidebarRail />

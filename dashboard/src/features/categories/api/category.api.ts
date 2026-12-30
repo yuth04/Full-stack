@@ -32,9 +32,9 @@ export const fetchCategories = (
     },
   });
 
-export const fetchAllCategories = async () => {
+export const fetchAllCategories = async (): Promise<Category[]> => {
   const firstPage = await fetchCategories(1, 100, "", false);
-  const categories = [...firstPage.data];
+  const categories: Category[] = [...firstPage.data];
 
   for (let page = 2; page <= firstPage.pagination.last_page; page += 1) {
     const response = await fetchCategories(page, 100, "", false);
@@ -54,10 +54,7 @@ export const createCategory = (data: CategoryFormInput) =>
     { headers: { "Content-Type": "multipart/form-data" } },
   );
 
-export const updateCategory = (
-  id: number,
-  data: Partial<CategoryFormInput>,
-) =>
+export const updateCategory = (id: number, data: Partial<CategoryFormInput>) =>
   api.put<never, ApiSuccess<Category>>(
     `/dashboard/categories/${id}`,
     toFormData(data),

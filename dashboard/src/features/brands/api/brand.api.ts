@@ -29,9 +29,9 @@ export const fetchBrands = (
     },
   });
 
-export const fetchAllBrands = async () => {
+export const fetchAllBrands = async (): Promise<Brand[]> => {
   const firstPage = await fetchBrands(1, 100, "", false);
-  const brands = [...firstPage.data];
+  const brands: Brand[] = [...firstPage.data];
 
   for (let page = 2; page <= firstPage.pagination.last_page; page += 1) {
     const response = await fetchBrands(page, 100, "", false);
@@ -40,7 +40,6 @@ export const fetchAllBrands = async () => {
 
   return brands;
 };
-
 export const fetchBrand = (id: number) =>
   api.get<never, ApiSuccess<Brand>>(`/dashboard/brands/${id}`);
 

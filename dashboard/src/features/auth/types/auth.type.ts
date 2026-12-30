@@ -10,10 +10,11 @@ export interface User {
   lastName: string;
   email: string;
   role: Role | null;
-  isActive: boolean;
+  isActive?: boolean;
   avatar?: string;
-  permissions: string[];
+  permissions?: string[];
 }
+
 export interface LoginCredentials {
   email: string;
   password?: string;
@@ -24,8 +25,10 @@ export interface AuthResponse {
   success: true;
   message: string;
   data: {
-    user: User;
     token: string;
+    sessionId?: number;
+    user: User;
+    permissions: string[];
   };
 }
 
@@ -34,29 +37,19 @@ export interface CurrentUserResponse {
   message: string;
   data: {
     user: User;
+    permissions?: string[];
   };
 }
+
 // Forgot password flow
-export type SendOtpPayload = {
-  email: string;
-};
+export type SendOtpPayload = { email: string };
+export type SendOtpResponse = { message: string };
 
-export type SendOtpResponse = {
-  message: string;
-};
-
-export type VerifyOtpPayload = {
-  email: string;
-  otp: string;
-};
-
+export type VerifyOtpPayload = { email: string; otp: string };
 export type VerifyOtpResponse = {
   success: boolean;
   message: string;
-  data: {
-    resetToken: string;
-    expiresIn: number;
-  };
+  data: { resetToken: string; expiresIn: number };
 };
 
 export type ResetPasswordPayload = {
@@ -65,7 +58,6 @@ export type ResetPasswordPayload = {
   newPassword: string;
   confirmPassword: string;
 };
-
 export type ResetPasswordResponse = {
   success: boolean;
   message: string;

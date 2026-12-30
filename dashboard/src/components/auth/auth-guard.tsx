@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/components/AuthProvider";
 import { Button } from "@/components/ui/button";
-import { PageHeaderSkeleton, StatsGridSkeleton, TableSkeleton } from "../skeletons/PageSkeletons";
+import { Loader2 } from "lucide-react";
+import {
+  PageHeaderSkeleton,
+  StatsGridSkeleton,
+  TableSkeleton,
+} from "../skeletons/PageSkeletons";
 
 const PROTECTED_ROUTES = [
   { path: "/developer/api-monitor", permission: "system.api.monitor" },
@@ -44,23 +49,44 @@ const LANDING_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ["role.read", "/roles"],
 ];
 
-const getLandingPath = (permissions: string[]) =>
-  LANDING_ROUTES.find(([permission]) =>
-    permissions.includes(permission),
-  )?.[1] ?? "/";
+const normalize = (s?: string | null) =>
+  (s ?? "").toLowerCase().replace(/[\s_-]+/g, "");
+
+const getLandingPath = (permissions: string[] = [], isSuperAdmin = false) => {
+  if (isSuperAdmin) return "/dashboard";
+  return (
+    LANDING_ROUTES.find(([permission]) =>
+      permissions.includes(permission),
+    )?.[1] ?? "/dashboard"
+  );
+};
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const isPublicRoute = pathname === "/login" || pathname === "/register";
   const requiredPermission = getRoutePermission(pathname);
   const isProtectedRoute = requiredPermission !== undefined;
-  const isCustomer = user?.role?.name === "customer";
+
+  const roleName = normalize(user?.role?.name);
+  const isCustomer = roleName === "customer";
+  // Matches "Super Admin", "SUPER_ADMIN", "super_admin", "Super Administrator", etc.
+  const isSuperAdmin =
+    roleName === "superadmin" || roleName.startsWith("superadmin");
+
+  const permissions = user?.permissions ?? [];
+  const hasWildcard = permissions.includes("*") || permissions.includes("all");
+
   const hasPermission =
+    isSuperAdmin ||
+    hasWildcard ||
     !requiredPermission ||
-    (user?.permissions ?? []).includes(requiredPermission);
+    permissions.includes(requiredPermission);
+
+  const landingPath = getLandingPath(permissions, isSuperAdmin);
 
   useEffect(() => {
     if (isLoading) return;
@@ -76,7 +102,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
 
     if (user && isPublicRoute) {
-      router.replace(isCustomer ? "/" : getLandingPath(user.permissions));
+      router.replace(isCustomer ? "/" : landingPath);
     }
   }, [
     user,
@@ -86,6 +112,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     isPublicRoute,
     isProtectedRoute,
     isCustomer,
+    landingPath,
   ]);
 
   if (isLoading) {
@@ -100,17 +127,29 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (!user && isProtectedRoute) return null;
   if (isCustomer && isProtectedRoute) return null;
-  if (user && isProtectedRoute && !hasPermission) {
+
+  // Super admin never sees the denied screen
+  if (user && isProtectedRoute && !hasPermission && !isSuperAdmin) {
+    const handleGoToLanding = () => {
+      setIsRedirecting(true);
+      router.replace(landingPath);
+    };
+
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 p-6 text-center">
         <h1 className="text-xl font-semibold">Access denied</h1>
         <p className="max-w-md text-sm text-muted-foreground">
           Your role does not have permission to view this page.
         </p>
-        <Button
-          onClick={() => router.replace(getLandingPath(user.permissions))}
-        >
-          Go to an available page
+        <Button onClick={handleGoToLanding} disabled={isRedirecting}>
+          {isRedirecting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Redirecting...
+            </>
+          ) : (
+            "Go to an available page"
+          )}
         </Button>
       </div>
     );

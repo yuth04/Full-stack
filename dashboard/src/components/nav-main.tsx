@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/sidebar";
 
 import { ChevronRightIcon } from "lucide-react";
+import { useAuth } from "@/features/auth/components/AuthProvider";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 
 type NavSubItem = {
@@ -43,10 +44,6 @@ type NavItem = {
 /* Helpers                                                                    */
 /* -------------------------------------------------------------------------- */
 
-// Builds the real URL for a sub-link. Handles all three styles used in the menu:
-//   "/"                  -> the parent URL itself (index route)
-//   "/purchases/create"  -> already contains the parent, used as is
-//   "/low-stock"         -> relative, appended to the parent
 function buildPath(parentUrl: string, childUrl: string) {
   if (childUrl === "/") return parentUrl;
   if (childUrl.startsWith(parentUrl)) return childUrl;
@@ -58,9 +55,6 @@ function isPathActive(pathname: string, path: string) {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-// Returns the single best-matching sub-link path for the current page.
-// The longest match wins, so "/purchases/create" highlights "Create Purchase"
-// and not "All Purchases" as well.
 function getActiveSubPath(item: NavItem, pathname: string): string | null {
   const matches = (item.items ?? [])
     .map((sub) => buildPath(item.url, sub.url))
@@ -76,31 +70,33 @@ function getActiveSubPath(item: NavItem, pathname: string): string | null {
 
 export function NavMain({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const { user, isLoading } = useAuth();
   const { can } = usePermissions();
-  const visibleItems = useMemo<NavItem[]>(
-    () =>
-      items.flatMap((item) => {
-        const children = (item.items ?? []).filter(
-          (child) => !child.permission || can(child.permission),
-        );
-        const canViewParent = item.permission ? can(item.permission) : false;
 
-        if (item.items?.length) {
-          if (children.length) return [{ ...item, items: children }];
-          if (canViewParent) return [{ ...item, items: undefined }];
-          return [];
-        }
+  const visibleItems = useMemo<NavItem[]>(() => {
+    // While auth is still loading (user not yet hydrated), render the full
+    // menu so the sidebar does not flash empty and then "reload" when user
+    // data arrives.
+    if (isLoading || !user) return items;
 
-        return canViewParent ? [item] : [];
-      }),
-    [can, items],
-  );
+    return items.flatMap((item) => {
+      const children = (item.items ?? []).filter(
+        (child) => !child.permission || can(child.permission),
+      );
+      const canViewParent = item.permission ? can(item.permission) : false;
+
+      if (item.items?.length) {
+        if (children.length) return [{ ...item, items: children }];
+        if (canViewParent) return [{ ...item, items: undefined }];
+        return [];
+      }
+
+      return canViewParent ? [item] : [];
+    });
+  }, [can, isLoading, items, user]);
 
   const [openItem, setOpenItem] = useState<string | null>(null);
 
-  // Open the dropdown that contains the current page.
-  // This only ever opens a dropdown; it never closes one, so clicking a
-  // sub-item keeps its dropdown open.
   useEffect(() => {
     const activeParent = visibleItems.find(
       (item) => getActiveSubPath(item, pathname) !== null,
@@ -111,7 +107,6 @@ export function NavMain({ items }: { items: NavItem[] }) {
     }
   }, [pathname, visibleItems]);
 
-  // Only one dropdown can be open at a time.
   const handleToggle = (title: string, open: boolean) => {
     setOpenItem(open ? title : null);
   };
@@ -129,7 +124,6 @@ export function NavMain({ items }: { items: NavItem[] }) {
           const activeSubPath = getActiveSubPath(item, pathname);
           const isActive = activeSubPath !== null;
 
-          // Regular navigation link without a dropdown.
           if (!hasChildren) {
             return (
               <SidebarMenuItem key={item.title}>
@@ -145,7 +139,6 @@ export function NavMain({ items }: { items: NavItem[] }) {
             );
           }
 
-          // Dropdown navigation item.
           return (
             <Collapsible
               key={item.title}
@@ -156,10 +149,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
             >
               <CollapsibleTrigger
                 render={
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    isActive={isActive}
-                  />
+                  <SidebarMenuButton tooltip={item.title} isActive={isActive} />
                 }
               >
                 {item.icon}

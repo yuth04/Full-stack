@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -49,7 +48,10 @@ export function AssignRoleDialog({
 
   const mutation = useAssignUserRole();
   const { user: actor } = useAuth();
-
+  const actorPermissions = actor?.permissions ?? [];
+  const isRootActor = actorPermissions.includes(ROOT_PERMISSION);
+  const canManageRoles =
+    isRootActor || actorPermissions.includes(ROLE_MANAGEMENT_PERMISSION);
   const assignableRoles = roles.filter(
     (role) =>
       role.isActive &&
@@ -58,12 +60,11 @@ export function AssignRoleDialog({
           permission.name === ROOT_PERMISSION ||
           permission.name === ROLE_MANAGEMENT_PERMISSION,
       ) ||
-        actor?.permissions.includes(ROLE_MANAGEMENT_PERMISSION)),
+        canManageRoles),
   );
 
   const selectedRoleName =
-    roles.find((role) => String(role.id) === roleId)?.name ??
-    user?.role?.name;
+    roles.find((role) => String(role.id) === roleId)?.name ?? user?.role?.name;
 
   React.useEffect(() => {
     if (!open || !user) return;
@@ -106,8 +107,8 @@ export function AssignRoleDialog({
           <DialogTitle>Assign role</DialogTitle>
 
           <DialogDescription>
-            Choose a role for {user?.firstName} {user?.lastName}.
-            You cannot assign permissions outside your own access.
+            Choose a role for {user?.firstName} {user?.lastName}. You cannot
+            assign permissions outside your own access.
           </DialogDescription>
         </DialogHeader>
 
