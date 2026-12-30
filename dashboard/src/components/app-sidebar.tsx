@@ -19,13 +19,14 @@ import {
   LayoutDashboard,
   Package,
   Tags,
-  UsersRound,
   BadgeCheck,
   ShieldCheck,
   Wrench,
   Boxes,
   ShoppingCart,
   ClipboardList,
+  Users,
+  UserCog,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/components/AuthProvider";
 
@@ -62,14 +63,42 @@ const data = {
       url: "/developer",
       icon: <Wrench />,
       items: [
-        { title: "Developer Dashboard", url: "/", permission: "dashboard.view" },
-        { title: "System Health", url: "/health", permission: "system.health.view" },
+        {
+          title: "Developer Dashboard",
+          url: "/",
+          permission: "dashboard.view",
+        },
+        {
+          title: "System Health",
+          url: "/health",
+          permission: "system.health.view",
+        },
         { title: "System Logs", url: "/logs", permission: "system.logs.view" },
-        { title: "API Monitor", url: "/api-monitor", permission: "system.api.monitor" },
-        { title: "Database Monitor", url: "/database", permission: "system.database.monitor" },
-        { title: "Redis & Cache", url: "/cache", permission: "system.cache.view" },
-        { title: "Application Configuration", url: "/config", permission: "system.config.view" },
-        { title: "Integrations", url: "/integrations", permission: "system.integrations.view" },
+        {
+          title: "API Monitor",
+          url: "/api-monitor",
+          permission: "system.api.monitor",
+        },
+        {
+          title: "Database Monitor",
+          url: "/database",
+          permission: "system.database.monitor",
+        },
+        {
+          title: "Redis & Cache",
+          url: "/cache",
+          permission: "system.cache.view",
+        },
+        {
+          title: "Application Configuration",
+          url: "/config",
+          permission: "system.config.view",
+        },
+        {
+          title: "Integrations",
+          url: "/integrations",
+          permission: "system.integrations.view",
+        },
       ],
     },
     {
@@ -91,9 +120,7 @@ const data = {
       url: "/inventory",
       icon: <Boxes />,
       permission: "inventory.read",
-      items: [
-        { title: "Overview", url: "/", permission: "inventory.read" },
-      ],
+      items: [{ title: "Overview", url: "/", permission: "inventory.read" }],
     },
     {
       title: "Categories",
@@ -108,9 +135,15 @@ const data = {
       permission: "brand.read",
     },
     {
+      title: "Customers",
+      url: "/customers",
+      icon: <Users />,
+      permission: "customer.read",
+    },
+    {
       title: "Staff & Users",
-      url: "/staff",
-      icon: <UsersRound />,
+      url: "/users",
+      icon: <UserCog />,
       permission: "user.read",
     },
     {
@@ -124,8 +157,17 @@ const data = {
 
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth();
-  const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
-
+  const displayName = [user?.firstName, user?.lastName]
+    .filter(Boolean)
+    .join(" ");
+  const navUser = React.useMemo(
+    () => ({
+      name: displayName || "VENDO user",
+      email: user?.email ?? "",
+      avatar: user?.avatar || "/avatars/shadcn.jpg",
+    }),
+    [displayName, user?.email, user?.avatar],
+  );
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -135,15 +177,8 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={data.navMain} />
       </SidebarContent>
-
       <SidebarFooter>
-        <NavUser
-          user={{
-            name: displayName || "VENDO user",
-            email: user?.email ?? "",
-            avatar: "/avatars/shadcn.jpg",
-          }}
-        />
+        <NavUser />
       </SidebarFooter>
 
       <SidebarRail />

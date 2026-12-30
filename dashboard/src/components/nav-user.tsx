@@ -1,4 +1,6 @@
 "use client";
+
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/components/AuthProvider";
 import { toast } from "@/components/ui/toast";
@@ -20,24 +22,19 @@ import {
 } from "@/components/ui/sidebar";
 import {
   ChevronsUpDownIcon,
-  SparklesIcon,
   BadgeCheckIcon,
-  CreditCardIcon,
-  BellIcon,
   LogOutIcon,
+  BellIcon,
+  CreditCardIcon,
 } from "lucide-react";
 
-export function NavUser({
-  user,
-}: {
-  user: {
-    name: string;
-    email: string;
-    avatar: string;
-  };
-}) {
+function getInitials(first?: string, last?: string) {
+  return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "U";
+}
+
+export function NavUser() {
+  const { user, isLoading, logout } = useAuth();
   const { isMobile } = useSidebar();
-  const { logout } = useAuth();
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -56,6 +53,14 @@ export function NavUser({
     }
   };
 
+  const displayName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    (isLoading ? "Loading..." : "VENDO user");
+
+  const email = user?.email ?? (isLoading ? "" : "—");
+  const avatar = user?.avatar || "";
+  const initials = getInitials(user?.firstName, user?.lastName);
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -66,15 +71,16 @@ export function NavUser({
             }
           >
             <Avatar>
-              <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback>CN</AvatarFallback>
+              {avatar ? <AvatarImage src={avatar} alt={displayName} /> : null}
+              <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{user.name}</span>
-              <span className="truncate text-xs">{user.email}</span>
+              <span className="truncate font-medium">{displayName}</span>
+              <span className="truncate text-xs">{email}</span>
             </div>
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
+
           <DropdownMenuContent
             className="w-fit"
             side={isMobile ? "bottom" : "right"}
@@ -85,36 +91,37 @@ export function NavUser({
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                   <Avatar>
-                    <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback>CN</AvatarFallback>
+                    {avatar ? (
+                      <AvatarImage src={avatar} alt={displayName} />
+                    ) : null}
+                    <AvatarFallback>{initials}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{user.name}</span>
-                    <span className="truncate text-xs">{user.email}</span>
+                    <span className="truncate font-medium">{displayName}</span>
+                    <span className="truncate text-xs">{email}</span>
                   </div>
                 </div>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <SparklesIcon />
-                Upgrade to Pro
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/settings/account" />}>
                 <BadgeCheckIcon />
                 Account
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/settings/billing" />}>
                 <CreditCardIcon />
                 Billing
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                render={<Link href="/settings/notifications" />}
+              >
                 <BellIcon />
                 Notifications
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/settings/account" />}>
+                <BadgeCheckIcon />
+                Settings
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

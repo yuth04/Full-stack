@@ -5,25 +5,26 @@ const router = express.Router();
 
 const authenticate = require("../middleware/authMiddleware");
 const authorizePermission = require("../middleware/authorizePermission");
+const dashboardRoutes = require("../modules/dashboard/dashboard.routes");
+const profileRoutes = require("../modules/client/profile/profile.routes");
+router.use(authenticate);
 
 // Protected dashboard route
-router.get("/dashboard", authenticate, authorizePermission("dashboard.read"), (req, res) => {
-    return res.status(200).json({
-        success: true,
-        message: "Welcome to VENDO Dashboard",
-        user: {
-            id: req.user.id,
-        },
-    });
-});
-
-// Protected profile route
-router.get("/profile", authenticate, (req, res) => {
-    return res.status(200).json({
-        success: true,
-        message: "You accessed your protected profile",
-        userId: req.user.id,
-    });
-});
+router.get(
+    "/dashboard",
+    authorizePermission("dashboard.read"),
+    (req, res) => {
+        return res.status(200).json({
+            success: true,
+            message: "Welcome to VENDO Dashboard",
+            user: {
+                id: req.user.id,
+                roleId: req.user.roleId,
+            },
+        });
+    }
+);
+router.use('/dashboard', dashboardRoutes);
+router.use("/profile",profileRoutes);
 
 module.exports = router;

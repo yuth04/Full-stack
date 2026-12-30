@@ -44,6 +44,21 @@ export interface InventoryLedgerEntry {
   unitCost: string;
   reason: string | null;
   createdAt: string;
+  product?: {
+    id: number;
+    productName: string;
+    image?: string | null;
+  };
+  variant?: {
+    id: number;
+    variantName: string;
+    sku?: string | null;
+  } | null;
+  warehouse?: {
+    id: number;
+    name: string;
+    code: string;
+  };
 }
 
 export interface InventoryOverview {

@@ -137,6 +137,7 @@ function ProductSelect({
         <label className="block space-y-1 text-sm">
           <span>Variant</span>
           <select
+            key={selectedProductId}
             className="h-10 w-full rounded-md border bg-background px-3"
             name="variantId"
             defaultValue=""
@@ -183,6 +184,17 @@ function ProductsError({ error }: { error?: string }) {
   return error ? (
     <p role="alert" className="text-sm text-destructive">
       {error}
+    </p>
+  ) : null;
+}
+
+function SubmitError({ error }: { error: Error | null }) {
+  return error ? (
+    <p
+      role="alert"
+      className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
+    >
+      {error.message}
     </p>
   ) : null;
 }
@@ -269,6 +281,7 @@ function ReceiveStockForm(props: StockFormProps) {
           <span>Notes</span>
           <Input name="notes" />
         </label>
+        <SubmitError error={mutation.error} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={props.onClose}>
             Cancel
@@ -399,6 +412,7 @@ function AdjustStockForm(props: StockFormProps) {
           <span>Notes</span>
           <Input name="notes" />
         </label>
+        <SubmitError error={mutation.error} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={props.onClose}>
             Cancel
@@ -461,6 +475,7 @@ function CreateWarehouseForm({ onClose }: { onClose: () => void }) {
         <label className="flex items-center gap-2 text-sm">
           <input name="isDefault" type="checkbox" /> Set as default warehouse
         </label>
+        <SubmitError error={mutation.error} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
@@ -530,6 +545,7 @@ function EditWarehouseForm({
           />{" "}
           Active
         </label>
+        <SubmitError error={mutation.error} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

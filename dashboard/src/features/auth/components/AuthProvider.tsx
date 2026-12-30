@@ -15,6 +15,42 @@ interface AuthContextType {
 
 const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
 
+const COOKIE_MAX_AGE = 86400;
+
+function isAuthRejection(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+
+  const err = error as {
+    status?: number;
+    statusCode?: number;
+    response?: { status?: number };
+    message?: string;
+  };
+
+  const status = err.status ?? err.statusCode ?? err.response?.status;
+  if (status === 401 || status === 403) return true;
+
+  const msg = (err.message ?? "").toLowerCase();
+  return (
+    msg.includes("401") ||
+    msg.includes("403") ||
+    msg.includes("unauthorized") ||
+    msg.includes("invalid token") ||
+    msg.includes("token expired") ||
+    msg.includes("revoked") ||
+    msg.includes("session invalid")
+  );
+}
+
+// Merge permissions from the response envelope into the user object.
+// Backend may return `permissions` as a sibling of `user`, or inside `user`.
+function normalizeUser(payload: { user: User; permissions?: string[] }): User {
+  return {
+    ...payload.user,
+    permissions: payload.permissions ?? payload.user.permissions ?? [],
+  };
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -27,28 +63,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
-  const updateSessionUser = React.useCallback((nextUser: User) => {
-    localStorage.setItem("user", JSON.stringify(nextUser));
-    const token = localStorage.getItem("token");
-    const roleName = nextUser.role?.name || "customer";
-    if (token) {
-      document.cookie = `token=${encodeURIComponent(token)}; path=/; max-age=86400; SameSite=Lax`;
-    }
-    document.cookie = `role=${encodeURIComponent(roleName)}; path=/; max-age=86400; SameSite=Lax`;
-    setUser(nextUser);
-  }, []);
+  const persistSession = React.useCallback(
+    (nextUser: User, tokenOverride?: string) => {
+      const token = tokenOverride ?? localStorage.getItem("token");
+      const roleName = nextUser.role?.name || "customer";
+
+      if (token) {
+        localStorage.setItem("token", token);
+        document.cookie = `token=${encodeURIComponent(token)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+      }
+
+      localStorage.setItem("user", JSON.stringify(nextUser));
+      document.cookie = `role=${encodeURIComponent(roleName)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+      setUser(nextUser);
+    },
+    [],
+  );
 
   const refreshUser = React.useCallback(async () => {
     const response = await getCurrentUser();
-    updateSessionUser(response.data.user);
-    return response.data.user;
-  }, [updateSessionUser]);
+    const data = response.data as { user: User; permissions?: string[] };
+    const merged = normalizeUser(data);
+    persistSession(merged);
+    return merged;
+  }, [persistSession]);
 
   React.useEffect(() => {
     let active = true;
 
     const restoreSession = async () => {
-      if (!localStorage.getItem("token")) {
+      const storedToken = localStorage.getItem("token");
+      const storedUserRaw = localStorage.getItem("user");
+
+      if (!storedToken) {
         if (active) {
           clearSession();
           setIsLoading(false);
@@ -56,11 +103,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      if (storedUserRaw && active) {
+        try {
+          const parsedUser = JSON.parse(storedUserRaw) as User;
+          setUser(parsedUser);
+          setIsLoading(false);
+        } catch {
+          // Ignore malformed cached user; /auth/me will hydrate it.
+        }
+      }
+
       try {
         const response = await getCurrentUser();
-        if (active) updateSessionUser(response.data.user);
-      } catch (error) {
         if (active) {
+          const data = response.data as {
+            user: User;
+            permissions?: string[];
+          };
+          const merged = normalizeUser(data);
+          persistSession(merged, storedToken);
+        }
+      } catch (error) {
+        if (!active) return;
+
+        if (isAuthRejection(error)) {
           clearSession();
           toast.add({
             type: "error",
@@ -68,6 +134,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               error instanceof Error
                 ? `Your session could not be restored: ${error.message}`
                 : "Your session could not be restored.",
+          });
+        } else {
+          toast.add({
+            type: "error",
+            description:
+              error instanceof Error
+                ? `Temporary connection issue: ${error.message}`
+                : "Temporary connection issue while restoring session.",
           });
         }
       } finally {
@@ -79,13 +153,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [clearSession, updateSessionUser]);
+  }, [clearSession, persistSession]);
+
+  const lastRefreshRef = React.useRef(0);
 
   React.useEffect(() => {
-    if (!user) return;
+    if (!user || isLoading) return;
 
     const refreshOnFocus = () => {
+      const now = Date.now();
+      if (now - lastRefreshRef.current < 30_000) return;
+      lastRefreshRef.current = now;
+
       void refreshUser().catch((error: unknown) => {
+        if (isAuthRejection(error)) {
+          clearSession();
+        }
         toast.add({
           type: "error",
           description:
@@ -98,17 +181,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     window.addEventListener("focus", refreshOnFocus);
     return () => window.removeEventListener("focus", refreshOnFocus);
-  }, [refreshUser, user]);
+  }, [clearSession, isLoading, refreshUser, user]);
 
-  const login = (newUser: User, token: string) => {
-    localStorage.setItem("token", token);
-    const roleName = newUser.role?.name || "customer";
-    document.cookie = `token=${encodeURIComponent(token)}; path=/; max-age=86400; SameSite=Lax`;
-    document.cookie = `role=${encodeURIComponent(roleName)}; path=/; max-age=86400; SameSite=Lax`;
-    updateSessionUser(newUser);
-  };
+  const login = React.useCallback(
+    (newUser: User, token: string) => {
+      persistSession(newUser, token);
+      setIsLoading(false);
+    },
+    [persistSession],
+  );
 
-  const logout = async () => {
+  const logout = React.useCallback(async () => {
     let revocationError: unknown;
 
     try {
@@ -124,10 +207,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (revocationError) {
       throw revocationError;
     }
-  };
+  }, [clearSession]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, refreshUser, logout }}>
+    <AuthContext.Provider
+      value={{ user, isLoading, login, refreshUser, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

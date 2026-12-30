@@ -12,7 +12,7 @@ export function InventoryLedgerTable({ entries, error }: InventoryLedgerTablePro
   return (
     <Card>
       <CardHeader><CardTitle>Inventory ledger</CardTitle></CardHeader>
-      <CardContent className="p-0">
+      <CardContent className="p-9">
         {error ? (
           <div className="p-6 text-sm text-destructive">{error.message}</div>
         ) : (

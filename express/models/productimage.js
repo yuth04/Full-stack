@@ -1,7 +1,6 @@
 'use strict';
 const { Model } = require('sequelize');
-const { formatPhnomPenh } = require('../utils/formatDate');
-
+const { formatPhnomPenh } = require('../src/utils/formatDate')
 module.exports = (sequelize, DataTypes) => {
   class ProductImage extends Model {
     static associate(models) {

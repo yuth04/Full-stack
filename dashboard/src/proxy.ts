@@ -7,42 +7,50 @@ const ADMIN_ROUTES = [
   "/categories",
   "/brands",
   "/product-variants",
+  "/inventory",
+  "/customers",
+  "/users",
   "/staff",
   "/roles",
+  "/orders",
+  "/pos",
+  "/developer",
 ];
+
+const CUSTOMER_LANDING = "/";
+const ADMIN_LANDING = "/dashboard";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const token = request.cookies.get("token")?.value;
-  const role = request.cookies.get("role")?.value;
+  const rawRole = request.cookies.get("role")?.value ?? "";
+  const role = rawRole.toLowerCase().replace(/[\s_-]+/g, "");
+  const isCustomer = role === "customer";
 
-  const isAdminRoute = ADMIN_ROUTES.some((route) => pathname.startsWith(route));
+  const isAdminRoute = ADMIN_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
 
-  // 1. Protect Admin Routes
+  // 1. Protect admin routes
   if (isAdminRoute) {
     if (!token) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      const url = new URL("/login", request.url);
+      url.searchParams.set("next", pathname);
+      return NextResponse.redirect(url);
     }
 
-    if (role === "customer") {
-      // Customer trying to access admin -> kick to storefront
-      return NextResponse.redirect(new URL("/login", request.url));
+    if (isCustomer) {
+      return NextResponse.redirect(new URL(CUSTOMER_LANDING, request.url));
     }
   }
 
-  // 2. Login Page Logic
-  if (pathname === "/login") {
-    if (token) {
-      // If admin/staff has token, send to dashboard
-      if (role === "admin" || role === "staff") {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
-      }
-      // If customer has token, send to home (they have no business on login page)
-      if (role === "customer") {
-        return NextResponse.redirect(new URL("/login", request.url));
-      }
+  // 2. Already logged in → kick out of /login
+  if (pathname === "/login" && token) {
+    if (isCustomer) {
+      return NextResponse.redirect(new URL(CUSTOMER_LANDING, request.url));
     }
+    return NextResponse.redirect(new URL(ADMIN_LANDING, request.url));
   }
 
   return NextResponse.next();
@@ -50,13 +58,32 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/dashboard",
     "/dashboard/:path*",
+    "/products",
     "/products/:path*",
+    "/categories",
     "/categories/:path*",
+    "/brands",
     "/brands/:path*",
+    "/product-variants",
     "/product-variants/:path*",
+    "/inventory",
+    "/inventory/:path*",
+    "/customers",
+    "/customers/:path*",
+    "/users",
+    "/users/:path*",
+    "/staff",
     "/staff/:path*",
+    "/roles",
     "/roles/:path*",
+    "/orders",
+    "/orders/:path*",
+    "/pos",
+    "/pos/:path*",
+    "/developer",
+    "/developer/:path*",
     "/login",
   ],
 };

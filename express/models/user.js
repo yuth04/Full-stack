@@ -29,6 +29,20 @@ module.exports = (sequelize, DataTypes) => {
     email: DataTypes.STRING,
     password: DataTypes.STRING,
     roleId: { type: DataTypes.INTEGER, allowNull: false },
+    phone: {
+      type: DataTypes.STRING(32),
+      allowNull: true,
+    },
+    avatar: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      defaultValue: null,
+    },
+    avatarPublicId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      defaultValue: null,
+    },
     isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

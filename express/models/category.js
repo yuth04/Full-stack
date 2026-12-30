@@ -1,7 +1,7 @@
 'use strict';
 const { Model } = require('sequelize');
-const { formatPhnomPenh } = require('../utils/formatDate');
-const { findAvailableSlug } = require('../utils/slug');
+const { formatPhnomPenh } = require('../src/utils/formatDate')
+const { findAvailableSlug } = require('../src/utils/slug');
 module.exports = (sequelize, DataTypes) => {
   class Category extends Model {
     toJSON() {

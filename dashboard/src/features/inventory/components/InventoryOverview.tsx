@@ -35,7 +35,7 @@ export function InventoryOverview({ data, isLoading, error }: InventoryOverviewP
       <Card>
         <CardHeader><CardTitle>Recent inventory movements</CardTitle></CardHeader>
         <CardContent className="p-0">
-          <InventoryTable
+          <InventoryTable 
             columns={inventoryRecentMovementColumns}
             data={data?.recentLedger ?? []}
             emptyMessage="No inventory movements yet."

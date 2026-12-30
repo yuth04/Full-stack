@@ -111,26 +111,6 @@ export const ProductColumns: ColumnDef<Product>[] = [
     ),
   },
   {
-    accessorKey: "availableStock",
-    header: "Available",
-    cell: ({ row }) => {
-      const availableStock = row.original.availableStock ?? 0;
-      return (
-        <span
-          className={
-            availableStock <= 0
-              ? "font-medium text-destructive"
-              : availableStock <= 10
-                ? "font-medium text-orange-500"
-                : ""
-          }
-        >
-          {availableStock}
-        </span>
-      );
-    },
-  },
-  {
     accessorKey: "isActive",
     header: "Status",
     cell: ({ row }) => (

@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/features/auth/components/AuthProvider";
-import { staffKeys } from "@/features/staff/lib/query-keys";
 import {
   createRole,
   deleteRole,
@@ -10,11 +9,12 @@ import {
 } from "../api/role.api";
 import { roleKeys } from "../lib/query-keys";
 import type { RoleInput, RoleUpdateInput } from "../types/role.type";
+import { userKeys } from "@/features/user/lib/query-keys";
 
 const invalidateRoleData = async (queryClient: ReturnType<typeof useQueryClient>) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: roleKeys.all }),
-    queryClient.invalidateQueries({ queryKey: staffKeys.all }),
+    queryClient.invalidateQueries({ queryKey: userKeys.all }),
   ]);
 
 export function useCreateRole() {

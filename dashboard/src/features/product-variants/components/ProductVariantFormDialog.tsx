@@ -88,9 +88,7 @@ export function ProductVariantFormDialog({
             variantName: variant.variantName,
             sku: variant.sku ?? "",
             costPrice:
-              variant.costPrice === undefined
-                ? ""
-                : String(variant.costPrice),
+              variant.costPrice === undefined ? "" : String(variant.costPrice),
             sellingPrice: String(variant.sellingPrice),
             isActive: variant.isActive,
           }
@@ -108,7 +106,9 @@ export function ProductVariantFormDialog({
           product,
         ]),
       );
-      productsQuery.data.data.forEach((product) => byId.set(product.id, product));
+      productsQuery.data.data.forEach((product) =>
+        byId.set(product.id, product),
+      );
       return Array.from(byId.values());
     });
   }, [open, isEdit, productPage, productsQuery.data]);
@@ -228,10 +228,10 @@ export function ProductVariantFormDialog({
               <Label htmlFor="variant-product">Product *</Label>
               <Select
                 value={values.productId || undefined}
-                onValueChange={(value) =>
-                  updateField("productId", value ?? "")
+                onValueChange={(value) => updateField("productId", value ?? "")}
+                disabled={
+                  productsQuery.isLoading && availableProducts.length === 0
                 }
-                disabled={productsQuery.isLoading && availableProducts.length === 0}
               >
                 <SelectTrigger id="variant-product" className="w-full">
                   <SelectValue>
@@ -242,9 +242,11 @@ export function ProductVariantFormDialog({
                           : "Select product";
                       }
 
-                      return availableProducts.find(
-                        (product) => String(product.id) === value,
-                      )?.productName ?? `Product #${value}`;
+                      return (
+                        availableProducts.find(
+                          (product) => String(product.id) === value,
+                        )?.productName ?? `Product #${value}`
+                      );
                     }}
                   </SelectValue>
                 </SelectTrigger>
@@ -277,7 +279,9 @@ export function ProductVariantFormDialog({
                   disabled={productsQuery.isFetching}
                   onClick={() => setProductPage((page) => page + 1)}
                 >
-                  {productsQuery.isFetching ? "Loading..." : "Load more products"}
+                  {productsQuery.isFetching
+                    ? "Loading..."
+                    : "Load more products"}
                 </Button>
               )}
             </div>
@@ -289,7 +293,9 @@ export function ProductVariantFormDialog({
               id="variant-name"
               maxLength={150}
               value={values.variantName}
-              onChange={(event) => updateField("variantName", event.target.value)}
+              onChange={(event) =>
+                updateField("variantName", event.target.value)
+              }
               placeholder="e.g. 16 GB / Black"
               disabled={isPending}
             />
@@ -316,7 +322,9 @@ export function ProductVariantFormDialog({
                 min="0"
                 step="0.01"
                 value={values.costPrice}
-                onChange={(event) => updateField("costPrice", event.target.value)}
+                onChange={(event) =>
+                  updateField("costPrice", event.target.value)
+                }
                 disabled={isPending}
               />
             </div>
@@ -340,7 +348,9 @@ export function ProductVariantFormDialog({
             <input
               type="checkbox"
               checked={values.isActive}
-              onChange={(event) => updateField("isActive", event.target.checked)}
+              onChange={(event) =>
+                updateField("isActive", event.target.checked)
+              }
               disabled={isPending}
               className="size-4 accent-primary"
             />
@@ -362,7 +372,10 @@ export function ProductVariantFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending || (!isEdit && productsQuery.isError)}>
+            <Button
+              type="submit"
+              disabled={isPending || (!isEdit && productsQuery.isError)}
+            >
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
