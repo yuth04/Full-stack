@@ -93,11 +93,11 @@ export function MobileNav() {
                     )}
                   />
 
-                  {mounted && link.href === "/products" && cartCount > 0 && (
+                  {/* {mounted && link.href === "/products" && cartCount > 0 && (
                     <span className="absolute -right-2 -top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
                       {cartCount > 99 ? "99+" : cartCount}
                     </span>
-                  )}
+                  )} */}
                 </div>
 
                 <span

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import * as React from "react";
 import type { PosCatalogItem } from "../types/pos";
 import { ProductCard } from "./ProductCard";
 
@@ -10,25 +10,30 @@ interface ProductGridProps {
 }
 
 export function ProductGrid({ items, onAdd }: ProductGridProps) {
-  const products = useMemo(() => {
-    const grouped = new Map<number, PosCatalogItem[]>();
+  const grouped = React.useMemo(() => {
+    const map = new Map<number, PosCatalogItem[]>();
     for (const item of items) {
-      grouped.set(item.productId, [...(grouped.get(item.productId) ?? []), item]);
+      const list = map.get(item.productId) ?? [];
+      list.push(item);
+      map.set(item.productId, list);
     }
-    return [...grouped.values()];
+    return Array.from(map.values());
   }, [items]);
 
-  if (!products.length) {
+  if (!grouped.length) {
     return (
-      <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-        No products match this search in the selected warehouse location.
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center">
+        <p className="text-sm font-medium">No products match your search</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Try a different name, SKU, or category.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {products.map((variants) => (
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
+      {grouped.map((variants) => (
         <ProductCard
           key={variants[0].productId}
           variants={variants}

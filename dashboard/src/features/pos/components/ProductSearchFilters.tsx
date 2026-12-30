@@ -1,14 +1,8 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { PosCategory } from "../types/pos";
 
 interface ProductSearchFiltersProps {
@@ -26,36 +20,59 @@ export function ProductSearchFilters({
   onSearchChange,
   onCategoryChange,
 }: ProductSearchFiltersProps) {
-  const selectedCategory = categoryId || "all";
-
   return (
-    <div className="flex flex-col gap-3 sm:flex-row">
-      <div className="relative flex-1">
+    <div className="space-y-2">
+      <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Search products or SKU..."
-          className="pl-9"
-          aria-label="Search products by name or SKU"
+          placeholder="Search laptops by name, SKU, or spec…"
+          className="h-10 pl-9 pr-9"
+          aria-label="Search products"
         />
+        {search && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="absolute right-1 top-1/2 -translate-y-1/2"
+            aria-label="Clear search"
+            onClick={() => onSearchChange("")}
+          >
+            <X className="size-3.5" />
+          </Button>
+        )}
       </div>
-      <Select
-        value={selectedCategory}
-        onValueChange={(value) => onCategoryChange(value === "all" ? "" : value ?? "")}
-      >
-        <SelectTrigger className="w-full sm:w-52" aria-label="Filter products by category">
-          <SelectValue placeholder="All categories" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All categories</SelectItem>
+      {categories.length > 0 && (
+        <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={() => onCategoryChange("")}
+            className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              !categoryId
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-background hover:bg-muted"
+            }`}
+          >
+            All
+          </button>
           {categories.map((category) => (
-            <SelectItem key={category.id} value={String(category.id)}>
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => onCategoryChange(String(category.id))}
+              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                categoryId === String(category.id)
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background hover:bg-muted"
+              }`}
+            >
               {category.name}
-            </SelectItem>
+            </button>
           ))}
-        </SelectContent>
-      </Select>
+        </div>
+      )}
     </div>
   );
 }

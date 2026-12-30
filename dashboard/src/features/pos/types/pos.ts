@@ -1,11 +1,6 @@
 import type { Pagination } from "@/types/api";
 
-export type PaymentMethod =
-  | "cash"
-  | "qr"
-  | "bank_transfer"
-  | "card"
-  | "other";
+export type PaymentMethod = "cash" | "qr" | "bank_transfer" | "card" | "other";
 
 export type PaymentCurrency = "USD" | "KHR";
 
@@ -67,11 +62,9 @@ export interface PosPaymentInput {
   referenceNumber?: string;
   notes?: string;
 }
-
 export interface PosCheckoutInput {
   warehouseId: number;
   locationId: number | null;
-  customerId: number | null;
   items: Array<{
     productId: number;
     variantId: number | null;
@@ -81,3 +74,17 @@ export interface PosCheckoutInput {
   payments: PosPaymentInput[];
   notes?: string;
 }
+
+// export interface PosCheckoutInput {
+//   warehouseId: number;
+//   locationId: number | null;
+//   customerId: number | null;
+//   items: Array<{
+//     productId: number;
+//     variantId: number | null;
+//     quantity: number;
+//     discountAmount: string;
+//   }>;
+//   payments: PosPaymentInput[];
+//   notes?: string;
+// }

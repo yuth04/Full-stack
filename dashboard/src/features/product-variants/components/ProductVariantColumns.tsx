@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Boxes, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,12 +34,15 @@ export const ProductVariantColumns: ColumnDef<ProductVariant>[] = [
     cell: ({ row }) => row.original.sku || "—",
   },
   {
-    accessorFn: (row) => row.product?.productName ?? `Product #${row.productId}`,
+    accessorFn: (row) =>
+      row.product?.productName ?? `Product #${row.productId}`,
     id: "product",
     header: "Product",
     cell: ({ row }) => (
       <div className="min-w-[140px]">
-        <p>{row.original.product?.productName ?? `Product #${row.original.productId}`}</p>
+        <p>
+          {row.original.product?.productName ?? `Product #${row.productId}`}
+        </p>
         <p className="text-xs text-muted-foreground">
           Product #{row.original.productId}
         </p>
@@ -49,10 +52,13 @@ export const ProductVariantColumns: ColumnDef<ProductVariant>[] = [
   {
     accessorKey: "costPrice",
     header: "Cost",
-    cell: ({ row }) =>
-      row.original.costPrice === undefined
-        ? "—"
-        : formatCurrency(row.original.costPrice),
+    cell: ({ row }) => {
+      const cost = row.original.costPrice;
+      if (cost === undefined || cost === null || cost === "") {
+        return <span className="text-muted-foreground">—</span>;
+      }
+      return formatCurrency(cost);
+    },
   },
   {
     accessorKey: "sellingPrice",
@@ -62,6 +68,35 @@ export const ProductVariantColumns: ColumnDef<ProductVariant>[] = [
         {formatCurrency(row.original.sellingPrice)}
       </span>
     ),
+  },
+  {
+    accessorKey: "availableStock",
+    header: "Stock",
+    cell: ({ row }) => {
+      const rawStock = row.original.availableStock;
+      if (rawStock === undefined || rawStock === null) {
+        return <span className="text-muted-foreground">—</span>;
+      }
+
+      const stock = Number(rawStock);
+      if (Number.isNaN(stock)) {
+        return <span className="text-muted-foreground">—</span>;
+      }
+
+      return (
+        <span
+          className={
+            stock <= 0
+              ? "font-medium text-destructive"
+              : stock <= 10
+                ? "font-medium text-orange-500"
+                : "font-medium"
+          }
+        >
+          {stock.toLocaleString()}
+        </span>
+      );
+    },
   },
   {
     accessorKey: "isActive",
@@ -77,9 +112,10 @@ export const ProductVariantColumns: ColumnDef<ProductVariant>[] = [
     header: () => <div className="text-right">Actions</div>,
     cell: ({ row, table }) => {
       const variant = row.original;
+      const onViewInventory = table.options.meta?.onViewInventory;
       const canUpdate = table.options.meta?.canUpdateProductVariant ?? false;
       const canDelete = table.options.meta?.canDeleteProductVariant ?? false;
-      if (!canUpdate && !canDelete) return null;
+      if (!onViewInventory && !canUpdate && !canDelete) return null;
 
       return (
         <div className="text-right">
@@ -93,6 +129,15 @@ export const ProductVariantColumns: ColumnDef<ProductVariant>[] = [
               }
             />
             <DropdownMenuContent align="end">
+              {onViewInventory && (
+                <DropdownMenuItem onClick={() => onViewInventory(variant)}>
+                  <Boxes className="mr-2 size-4" />
+                  View in Inventory
+                </DropdownMenuItem>
+              )}
+              {onViewInventory && (canUpdate || canDelete) && (
+                <DropdownMenuSeparator />
+              )}
               {canUpdate && (
                 <DropdownMenuItem
                   onClick={() =>

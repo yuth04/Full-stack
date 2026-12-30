@@ -17,6 +17,7 @@ interface InventoryHeaderProps {
   onOpenDialog: (dialog: InventoryDialogName) => void;
 }
 
+
 export function InventoryHeader({
   warehouses,
   warehouseId,

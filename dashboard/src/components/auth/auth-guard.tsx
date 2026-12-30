@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/components/AuthProvider";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeaderSkeleton, StatsGridSkeleton, TableSkeleton } from "../skeletons/PageSkeletons";
 
 const PROTECTED_ROUTES = [
   { path: "/developer/api-monitor", permission: "system.api.monitor" },
@@ -33,20 +33,21 @@ const getRoutePermission = (pathname: string) =>
   )?.permission;
 
 const LANDING_ROUTES: ReadonlyArray<readonly [string, string]> = [
-    ["dashboard.read", "/dashboard"],
-    ["pos.use", "/pos"],
-    ["order.read", "/orders"],
-    ["dashboard.view", "/developer"],
-    ["product.read", "/products"],
-    ["category.read", "/categories"],
-    ["brand.read", "/brands"],
-    ["user.read", "/staff"],
-    ["role.read", "/roles"],
-  ];
+  ["dashboard.read", "/dashboard"],
+  ["pos.use", "/pos"],
+  ["order.read", "/orders"],
+  ["dashboard.view", "/developer"],
+  ["product.read", "/products"],
+  ["category.read", "/categories"],
+  ["brand.read", "/brands"],
+  ["user.read", "/staff"],
+  ["role.read", "/roles"],
+];
 
 const getLandingPath = (permissions: string[]) =>
-  LANDING_ROUTES.find(([permission]) => permissions.includes(permission))?.[1] ??
-  "/";
+  LANDING_ROUTES.find(([permission]) =>
+    permissions.includes(permission),
+  )?.[1] ?? "/";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -57,7 +58,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const requiredPermission = getRoutePermission(pathname);
   const isProtectedRoute = requiredPermission !== undefined;
   const isCustomer = user?.role?.name === "customer";
-  const hasPermission = !requiredPermission ||
+  const hasPermission =
+    !requiredPermission ||
     (user?.permissions ?? []).includes(requiredPermission);
 
   useEffect(() => {
@@ -88,8 +90,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      <div className="flex flex-col gap-6 p-6">
+        <PageHeaderSkeleton />
+        <StatsGridSkeleton />
+        <TableSkeleton />
       </div>
     );
   }
@@ -103,7 +107,9 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         <p className="max-w-md text-sm text-muted-foreground">
           Your role does not have permission to view this page.
         </p>
-        <Button onClick={() => router.replace(getLandingPath(user.permissions))}>
+        <Button
+          onClick={() => router.replace(getLandingPath(user.permissions))}
+        >
           Go to an available page
         </Button>
       </div>

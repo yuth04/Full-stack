@@ -1,6 +1,6 @@
 "use strict";
 
-const { parseVariantPayload } = require("../services/product/productVariant.service");
+const { parseVariantPayload } = require("../modules/dashboard/products/services/productVariant.service");
 
 const authorizeProductVariantChanges = (mode) => async (req, res, next) => {
     if (req.body?.variants === undefined) return next();

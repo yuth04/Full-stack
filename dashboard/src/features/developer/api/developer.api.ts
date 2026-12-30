@@ -13,7 +13,7 @@ import type {
   DeveloperOverview,
 } from "../types/developer.type";
 
-const BASE_PATH = "/dashboard/developer";
+const BASE_PATH = "/dashboard/developer-tools";
 
 export const fetchDeveloperOverview = () =>
   api.get<never, ApiSuccess<DeveloperOverview>>(`${BASE_PATH}/overview`);

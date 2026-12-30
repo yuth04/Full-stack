@@ -31,9 +31,9 @@ export function CustomerSelector({
 
   if (!canReadCustomers) {
     return (
-      <div className="rounded-lg border p-3 text-sm text-muted-foreground">
-        <UserRound className="mr-2 inline size-4" />
-        Walk-in customer
+      <div className="flex items-center gap-2 rounded-xl border bg-background p-3 text-sm text-muted-foreground">
+        <UserRound className="size-4 shrink-0" />
+        <span>Walk-in customer</span>
       </div>
     );
   }
@@ -41,12 +41,14 @@ export function CustomerSelector({
   return (
     <div className="space-y-2">
       {selected ? (
-        <div className="flex items-center justify-between rounded-lg border p-3">
+        <div className="flex items-center justify-between rounded-xl border bg-background p-3 shadow-xs">
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">
               {selected.firstName} {selected.lastName}
             </p>
-            <p className="truncate text-xs text-muted-foreground">{selected.email}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {selected.email}
+            </p>
           </div>
           <Button
             type="button"
@@ -66,41 +68,47 @@ export function CustomerSelector({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Find customer by name or email"
-              className="pl-9"
+              className="rounded-xl bg-background pl-9"
               aria-label="Search customers"
             />
           </div>
+
           {query.isError && (
-            <p className="text-xs text-destructive">
-              {query.error.message}
-            </p>
+            <p className="text-xs text-destructive">{query.error.message}</p>
           )}
+
           {search.trim() && (
-            <div className="max-h-44 overflow-y-auto rounded-lg border">
+            <div className="max-h-44 overflow-y-auto rounded-xl border bg-background shadow-sm">
               {query.isLoading ? (
-                <p className="p-3 text-sm text-muted-foreground">Searching customers…</p>
-              ) : customers.length ? customers.map((customer) => (
-                <button
-                  type="button"
-                  key={customer.id}
-                  className="flex w-full items-center justify-between border-b p-3 text-left last:border-0 hover:bg-muted"
-                  onClick={() => {
-                    onSelect(customer);
-                    setSearch("");
-                  }}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">
-                      {customer.firstName} {customer.lastName}
+                <p className="p-3 text-sm text-muted-foreground">
+                  Searching customers…
+                </p>
+              ) : customers.length ? (
+                customers.map((customer) => (
+                  <button
+                    type="button"
+                    key={customer.id}
+                    className="flex w-full items-center justify-between border-b p-3 text-left transition-colors last:border-0 hover:bg-muted/70"
+                    onClick={() => {
+                      onSelect(customer);
+                      setSearch("");
+                    }}
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">
+                        {customer.firstName} {customer.lastName}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {customer.email}
+                      </span>
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {customer.email}
-                    </span>
-                  </span>
-                  <Check className="ml-2 size-4 shrink-0 text-muted-foreground" />
-                </button>
-              )) : (
-                <p className="p-3 text-sm text-muted-foreground">No customers found.</p>
+                    <Check className="ml-2 size-4 shrink-0 text-muted-foreground" />
+                  </button>
+                ))
+              ) : (
+                <p className="p-3 text-sm text-muted-foreground">
+                  No customers found.
+                </p>
               )}
             </div>
           )}

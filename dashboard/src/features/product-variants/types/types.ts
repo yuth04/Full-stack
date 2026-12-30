@@ -5,6 +5,7 @@ export interface ProductVariant {
   sku: string | null;
   costPrice?: string | number;
   sellingPrice: string | number;
+  availableStock?: number | null;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;

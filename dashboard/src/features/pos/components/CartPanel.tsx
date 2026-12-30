@@ -1,23 +1,17 @@
 "use client";
 
-import { ShoppingCart, Trash2 } from "lucide-react";
+import { ShoppingCart, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CustomerSelector } from "./CustomerSelector";
+import type { CartLine } from "../hooks/usePosCart";
 import { CartItem } from "./CartItem";
 import { OrderSummary } from "./OrderSummary";
-import type { CartLine } from "../hooks/usePosCart";
-import type { PosCustomer } from "../types/pos";
 
 interface CartPanelProps {
   lines: CartLine[];
-  totals: { subtotal: number; discount: number; tax: number; total: number };
-  customer: PosCustomer | null;
-  canReadCustomers: boolean;
+  totals: { subtotal: number; discount: number; tax?: number; total: number };
   canApplyDiscount: boolean;
   canCheckout: boolean;
   isPending: boolean;
-  onCustomerChange: (customer: PosCustomer | null) => void;
   onQuantityChange: (item: CartLine, quantity: number) => void;
   onDiscountChange: (item: CartLine, discount: number) => void;
   onRemove: (item: CartLine) => void;
@@ -28,61 +22,67 @@ interface CartPanelProps {
 export function CartPanel({
   lines,
   totals,
-  customer,
-  canReadCustomers,
   canApplyDiscount,
   canCheckout,
   isPending,
-  onCustomerChange,
   onQuantityChange,
   onDiscountChange,
   onRemove,
   onClear,
   onCheckout,
 }: CartPanelProps) {
-  const clearWithConfirmation = () => {
-    if (window.confirm("Clear all items from the cart?")) onClear();
-  };
-
   return (
-    <Card className="h-fit lg:sticky lg:top-20">
-      <CardHeader className="flex-row items-center justify-between border-b">
-        <CardTitle className="flex items-center gap-2">
-          <ShoppingCart className="size-4" />
-          Cart ({lines.reduce((sum, line) => sum + line.quantity, 0)})
-        </CardTitle>
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+      <div className="flex shrink-0 items-center justify-between border-b px-3.5 py-2.5">
+        <div className="flex items-center gap-1.5">
+          <ShoppingCart className="size-4 text-primary" />
+          <h2 className="text-sm font-semibold">Cart</h2>
+          <span className="rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground">
+            {lines.length}
+          </span>
+        </div>
         {lines.length > 0 && (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={clearWithConfirmation}
+            className="h-7 px-2 text-xs text-muted-foreground"
+            onClick={onClear}
           >
-            <Trash2 className="mr-1 size-4" />
             Clear
           </Button>
         )}
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <CustomerSelector
-          selected={customer}
-          canReadCustomers={canReadCustomers}
-          onSelect={onCustomerChange}
-        />
+      </div>
+
+      <div className="shrink-0 border-b px-3.5 py-2.5">
+        <div className="flex items-center gap-2 rounded-xl border bg-background p-2.5 text-sm">
+          <UserRound className="size-4 text-muted-foreground" />
+          <div className="min-w-0">
+            <p className="font-medium leading-tight">Walk-in customer</p>
+            <p className="text-[11px] text-muted-foreground">
+              No account attached
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {lines.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-8 text-center">
-            <ShoppingCart className="mx-auto mb-2 size-7 text-muted-foreground" />
-            <p className="text-sm font-medium">Your cart is empty</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Add products to start a sale.
+          <div className="flex flex-col items-center justify-center gap-1.5 px-4 py-10 text-center">
+            <div className="flex size-9 items-center justify-center rounded-full bg-muted">
+              <ShoppingCart className="size-4 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium">Cart is empty</p>
+            <p className="text-xs text-muted-foreground">
+              Add a laptop from the catalog to begin.
             </p>
           </div>
         ) : (
-          <div className="max-h-[45vh] overflow-y-auto pr-1">
-            {lines.map((item) => (
+          <div className="divide-y">
+            {lines.map((line) => (
               <CartItem
-                key={`${item.productId}:${item.variantId ?? "product"}`}
-                item={item}
+                key={`${line.productId}:${line.variantId ?? "product"}`}
+                line={line}
                 canApplyDiscount={canApplyDiscount}
                 onQuantityChange={onQuantityChange}
                 onDiscountChange={onDiscountChange}
@@ -91,13 +91,15 @@ export function CartPanel({
             ))}
           </div>
         )}
-        <OrderSummary
-          {...totals}
-          canCheckout={canCheckout && lines.length > 0}
-          isPending={isPending}
-          onCheckout={onCheckout}
-        />
-      </CardContent>
-    </Card>
+      </div>
+
+      <OrderSummary
+        totals={totals}
+        canCheckout={canCheckout}
+        isEmpty={lines.length === 0}
+        isPending={isPending}
+        onCheckout={onCheckout}
+      />
+    </div>
   );
 }

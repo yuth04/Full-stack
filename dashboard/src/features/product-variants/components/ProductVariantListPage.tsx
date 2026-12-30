@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   flexRender,
   getCoreRowModel,
@@ -73,6 +74,7 @@ function TableLoadingState() {
 }
 
 export function ProductVariantListPage() {
+  const router = useRouter();
   const [page, setPage] = React.useState(1);
   const [search, setSearch] = React.useState("");
   const [formOpen, setFormOpen] = React.useState(false);
@@ -85,8 +87,15 @@ export function ProductVariantListPage() {
   const canUpdate = can("product_variant.update");
   const canDelete = can("product_variant.delete");
 
-  const { data, isLoading, isError, error, isFetching, isPlaceholderData, refetch } =
-    useProductVariantPage(page, PAGE_SIZE);
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    isPlaceholderData,
+    refetch,
+  } = useProductVariantPage(page, PAGE_SIZE);
   const variants = React.useMemo(() => data?.data ?? [], [data?.data]);
   const totalPages = Math.max(data?.pagination.last_page ?? 1, 1);
 
@@ -105,6 +114,9 @@ export function ProductVariantListPage() {
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     meta: {
+      onViewInventory: (variant: ProductVariant) => {
+        router.push(`/inventory?variantId=${variant.id}`);
+      },
       onUpdateProductVariant: (variant: ProductVariant) => {
         setEditingVariant(variant);
         setFormOpen(true);

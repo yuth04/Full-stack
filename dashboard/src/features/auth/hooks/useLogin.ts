@@ -14,21 +14,24 @@ export function useLogin() {
     mutationFn: loginApi,
     onSuccess: (res) => {
       const { user, token } = res.data;
+      const role = user.role?.name?.toLowerCase();
 
-      // Block customers entirely
-      if (user.role?.name === "customer") {
-        throw new Error(
-          "Access denied. You do not have permission to access the admin portal.",
-        );
+      login(user, token);
+
+      if (role !== "customer") {
+        toast.add({
+          type: "success",
+          description: "Welcome back! You have successfully logged in!",
+        });
+        router.replace("/dashboard");
+        return;
       }
 
-      // Only admins get logged in
-      login(user, token);
       toast.add({
         type: "success",
-        description: "Welcome back! You have successfully logged in!",
+        description: "Welcome back!",
       });
-      router.replace("/dashboard");
+      router.replace("/");
     },
     onError: (error) => {
       toast.add({

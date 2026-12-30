@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Package, Plus, RefreshCw, PackageX, PackagePlus } from "lucide-react";
+import { Package, RefreshCw, PackagePlus } from "lucide-react";
 
 import { useProducts } from "../hooks/useProducts";
 import type { Product } from "../types/product";
@@ -53,10 +53,11 @@ export function ProductListPage() {
     setFormOpen(true);
   };
 
-  //  Just set the target, the dialog handles the rest
+  // Just set the target, the dialog handles the rest
   const handleDeleteClick = (product: Product) => {
     setDeleteTarget(product);
   };
+
   // Auto open
   React.useEffect(() => {
     if (searchParams.get("action") === "new" && canCreate) {
@@ -70,8 +71,8 @@ export function ProductListPage() {
     return (
       <div className="min-h-[60vh] space-y-6 p-6">
         <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
+        <div className="grid gap-4 sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
             <div
               key={index}
               className="h-32 animate-pulse rounded-xl border bg-muted/40"
@@ -87,7 +88,7 @@ export function ProductListPage() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 p-6 text-center">
         <div className="rounded-full bg-destructive/10 p-4">
-          <PackageX className="h-7 w-7 text-destructive" />
+          <Package className="h-7 w-7 text-destructive" />
         </div>
         <h2 className="text-lg font-semibold">Unable to load products</h2>
         <p className="max-w-md text-sm text-muted-foreground">

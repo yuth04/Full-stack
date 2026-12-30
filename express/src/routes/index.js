@@ -1,8 +1,7 @@
 const router = require('express').Router();
-
-router.use('/auth', require('./auth/autch.route'));
-router.use('/dashboard', require('./dashboard'));
-router.use('/public', require('./website'));
+const authRoutes = require('../modules/auth/auth.routes')
+router.use("/auth", authRoutes);
+router.use('/public', require('../modules/client/client.routes'));
 router.use('/', require('./protected.route'));
 
 module.exports = router;
