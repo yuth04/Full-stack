@@ -1,12 +1,14 @@
 "use strict";
 
 const bcrypt = require("bcryptjs");
+const { sequelize, Session, SessionEvent } = require("../../../../models");
 const authRepository = require("../repositories/auth.repostiory");
 const { createTokenPair, rotateRefreshToken, revokeRefreshToken } = require("./token.service");
 const { getRolePermissions } = require("../../../services/permission.service");
 const { validateLogin } = require("../validators/auth.validation");
 
 const DUMMY_HASH = "$2a$10$CwTycUXWue0Thq9StjUM0uJ8bY0mBq0h/1y2z3x4v5w6x7y8z9a0K";
+
 class AuthServiceError extends Error {
     constructor(statusCode, message) {
         super(message);
@@ -14,6 +16,7 @@ class AuthServiceError extends Error {
         this.statusCode = statusCode;
     }
 }
+
 const assertActiveRole = async (user) => {
     if (!user.role || !user.role.isActive) {
         throw new AuthServiceError(403, "Your role is inactive or unavailable");
@@ -25,7 +28,7 @@ const assertActiveRole = async (user) => {
     return rp.permissions ?? [];
 };
 
-const login = async (body) => {
+const login = async (body, meta = {}) => {
     const { email, password, rememberMe } = validateLogin(body);
 
     const user = await authRepository.findUserByEmailWithRole(email);
@@ -44,13 +47,43 @@ const login = async (body) => {
     }
 
     const permissions = await assertActiveRole(user);
-
     const tokens = await createTokenPair(user);
 
-    user.lastLoginAt = new Date();
-    await user.save();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + tokens.refreshTokenExpiresIn * 1000);
 
-    return { user, permissions, tokens, rememberMe: Boolean(rememberMe) };
+    const session = await sequelize.transaction(async (t) => {
+        user.lastLoginAt = now;
+        await user.save({ transaction: t });
+
+        const createdSession = await Session.create(
+            {
+                userId: user.id,
+                refreshTokenJtiHash: tokens.refreshTokenJtiHash,
+                status: "active",
+                lastActiveAt: now,
+                expiresAt,
+                revokedAt: null,
+            },
+            { transaction: t }
+        );
+
+        await SessionEvent.create(
+            {
+                sessionId: createdSession.id,
+                userId: user.id,
+                eventType: "login",
+                ipAddress: meta.ipAddress ?? null,
+                userAgent: meta.userAgent ?? null,
+                metadata: { method: "password", rememberMe: Boolean(rememberMe) },
+            },
+            { transaction: t }
+        );
+
+        return createdSession;
+    });
+
+    return { user, permissions, tokens, session, rememberMe: Boolean(rememberMe) };
 };
 
 const getMe = async (userId) => {

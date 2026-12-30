@@ -2,9 +2,10 @@
 
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const { redis, connectRedis } = require("../../../../config/redis");
+const { redis } = require("../../../../config/redis");
 const { ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL } = require("../constants/auth.constants");
 const authRepository = require("../repositories/auth.repostiory");
+const { ensureRedis } = require("./token-revocation.service");
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
 const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
@@ -21,10 +22,8 @@ class TokenError extends Error {
     }
 }
 
-const ensureRedis = async () => {
-    if (redis.isReady) return true;
-    try { await connectRedis(); return redis.isReady === true; } catch { return false; }
-};
+const hashJti = (jti) =>
+    crypto.createHash("sha256").update(String(jti)).digest("hex");
 
 const refreshKey = (jti) => `auth:refresh:${jti}`;
 
@@ -37,7 +36,7 @@ const generateAccessToken = (user) =>
             email: user.email,
         },
         ACCESS_SECRET,
-        { algorithm: "HS256", expiresIn: ACCESS_TOKEN_TTL },
+        { algorithm: "HS256", expiresIn: ACCESS_TOKEN_TTL }
     );
 
 const generateRefreshToken = async (user) => {
@@ -46,23 +45,25 @@ const generateRefreshToken = async (user) => {
     const token = jwt.sign(
         { sub: String(user.id), jti },
         REFRESH_SECRET || ACCESS_SECRET,
-        { algorithm: "HS256", expiresIn: REFRESH_TOKEN_TTL },
+        { algorithm: "HS256", expiresIn: REFRESH_TOKEN_TTL }
     );
 
     if (await ensureRedis()) {
         await redis.set(refreshKey(jti), String(user.id), { EX: REFRESH_TOKEN_TTL });
     }
 
-    return token;
+    return { token, jti, jtiHash: hashJti(jti) };
 };
 
 const createTokenPair = async (user) => {
     const accessToken = generateAccessToken(user);
-    const refreshToken = await generateRefreshToken(user);
+    const refresh = await generateRefreshToken(user);
 
     return {
         accessToken,
-        refreshToken,
+        refreshToken: refresh.token,
+        refreshJti: refresh.jti,
+        refreshTokenJtiHash: refresh.jtiHash,
         accessTokenExpiresIn: ACCESS_TOKEN_TTL,
         refreshTokenExpiresIn: REFRESH_TOKEN_TTL,
     };
@@ -95,7 +96,6 @@ const rotateRefreshToken = async (token) => {
     }
 
     const user = await authRepository.findUserByIdWithRole(decoded.sub);
-
     if (!user || !user.isActive) {
         throw new TokenError("Session invalid");
     }
@@ -105,10 +105,12 @@ const rotateRefreshToken = async (token) => {
     }
 
     const tokens = await createTokenPair(user);
-
     await redis.del(key);
 
-    return { tokens };
+    return {
+        tokens,
+        previousJtiHash: hashJti(decoded.jti),
+    };
 };
 
 const revokeRefreshToken = async (token) => {
@@ -128,5 +130,6 @@ module.exports = {
     createTokenPair,
     rotateRefreshToken,
     revokeRefreshToken,
+    refreshKey,
     TokenError,
 };

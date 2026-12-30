@@ -5,7 +5,12 @@ const { redis, connectRedis } = require("../../../../config/redis");
 
 const ensureRedis = async () => {
     if (redis.isReady) return true;
-    try { await connectRedis(); return redis.isReady === true; } catch { return false; }
+    try {
+        await connectRedis();
+        return redis.isReady === true;
+    } catch {
+        return false;
+    }
 };
 
 const getRevocationKey = (token) => {
@@ -17,9 +22,7 @@ const getTokenTtl = (expiresAt) => {
     if (!Number.isSafeInteger(expiresAt)) {
         throw new TypeError("Token expiration is required for revocation.");
     }
-    const ttl = expiresAt - Math.floor(Date.now() / 1000);
-    if (ttl <= 0) throw new Error("Cannot revoke an expired token.");
-    return ttl;
+    return expiresAt - Math.floor(Date.now() / 1000);
 };
 
 const isTokenRevoked = async (token) => {
@@ -33,12 +36,15 @@ const isTokenRevoked = async (token) => {
 };
 
 const revokeToken = async (token, expiresAt) => {
-    if (!(await ensureRedis())) return;
-    await redis.set(
-        getRevocationKey(token),
-        "1",
-        { EX: getTokenTtl(expiresAt) },
-    );
+    if (!token || !(await ensureRedis())) return;
+    const ttl = getTokenTtl(expiresAt);
+    if (ttl <= 0) return; // already expired
+
+    await redis.set(getRevocationKey(token), "1", { EX: ttl });
 };
 
-module.exports = { isTokenRevoked, revokeToken };
+module.exports = {
+    ensureRedis,
+    isTokenRevoked,
+    revokeToken,
+};

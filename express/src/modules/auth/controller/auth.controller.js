@@ -60,9 +60,37 @@ const handleError = (res, error, context) => {
     return res.status(500).json({ success: false, message: "Internal server error." });
 };
 
+// const login = async (req, res) => {
+//     try {
+//         const { user, permissions, tokens, rememberMe } = await authService.login(req.body);
+//         setAuthCookies(res, tokens, rememberMe);
+
+//         return res.status(200).json({
+//             success: true,
+//             message: "Login successful",
+//             data: {
+//                 token: tokens.accessToken,
+//                 user: safeUser(user),
+//                 permissions,
+//             },
+//         });
+//     } catch (error) {
+//         return handleError(res, error, "Login error");
+//     }
+// };
 const login = async (req, res) => {
     try {
-        const { user, permissions, tokens, rememberMe } = await authService.login(req.body);
+        const forwardedFor = req.headers["x-forwarded-for"];
+        const ipAddress =
+            (Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor?.split(",")[0])?.trim() ||
+            req.ip ||
+            null;
+
+        const { user, permissions, tokens, session, rememberMe } = await authService.login(
+            req.body,
+            { ipAddress, userAgent: req.get("user-agent") ?? null }
+        );
+
         setAuthCookies(res, tokens, rememberMe);
 
         return res.status(200).json({
@@ -70,6 +98,7 @@ const login = async (req, res) => {
             message: "Login successful",
             data: {
                 token: tokens.accessToken,
+                sessionId: session.id,
                 user: safeUser(user),
                 permissions,
             },
@@ -78,7 +107,6 @@ const login = async (req, res) => {
         return handleError(res, error, "Login error");
     }
 };
-
 const getMe = async (req, res) => {
     try {
         if (!req.user?.id) {
