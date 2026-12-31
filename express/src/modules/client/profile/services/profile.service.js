@@ -4,6 +4,7 @@ const profileRepository = require("../repositories/profile.repository");
 
 const {
     validateProfileUpdate,
+    validatePasswordChange,
 } = require("../validators/profile.valldation");
 
 class ProfileServiceError extends Error {
@@ -85,10 +86,29 @@ const updateProfile = async (userId, body) => {
         throw error;
     }
 };
+//Change passowrd
+const changePassword = async (userId, body) => {
+    const validationError = validatePasswordChange(body);
+    if (validationError) {
+        throw new ProfileServiceError(400, validationError);
+    }
+    const user = await profileRepository.findByIdWithPassword(userId);
+    if (!user) {
+        throw new ProfileServiceError(404, "User not found.");
+    }
+    const isMatch = await user.checkPassword(body.currentPassword);
+    if (!isMatch) {
+        throw new ProfileServiceError(400, "Current password is incorrect.");
+    }
+    user.password = body.newPassword;
+    await user.save();
 
+    return { message: "Password updated successfully." };
+}
 module.exports = {
     getProfile,
     updateProfile,
     toProfileResponse,
+    changePassword,
     ProfileServiceError,
 };

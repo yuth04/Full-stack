@@ -39,9 +39,18 @@ const updateById = async (userId, data) => {
 
     return findById(userId);
 };
-
+const findByIdWithPassword = async (userId) => {
+    return User.findByPk(userId, {
+        attributes: [
+            ...PROFILE_ATTRIBUTES,
+            "avatarPublicId",
+            "password",
+        ],
+    });
+};
 module.exports = {
     findById,
     findByEmail,
     updateById,
+    findByIdWithPassword,
 };

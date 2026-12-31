@@ -37,7 +37,7 @@ router.use(authenticate);
 router.get("/me", controller.getProfile);
 
 router.patch("/me", controller.updateProfile);
-
+router.patch("/me/change-password", controller.changePassword);
 router.patch(
     "/me/avatar",
     upload.single("avatar"),

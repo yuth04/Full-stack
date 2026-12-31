@@ -55,7 +55,38 @@ const validateProfileUpdate = (body) => {
 
     return null;
 };
+const validatePasswordChange = (body) => {
+    if (!body || typeof body !== "object") {
+        return "Invalid request body.";
+    }
+
+    const { currentPassword, newPassword, confirmPassword } = body;
+
+    if (!currentPassword || typeof currentPassword !== "string") {
+        return "Current password is required.";
+    }
+
+    if (!newPassword || typeof newPassword !== "string") {
+        return "New password is required.";
+    }
+
+    if (newPassword.length < 8) {
+        return "New password must be at least 8 characters long.";
+    }
+
+    if (newPassword === currentPassword) {
+        return "New password must be different from current password.";
+    }
+
+    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+        return "New password and confirm password do not match.";
+    }
+
+    return null;
+};
 
 module.exports = {
     validateProfileUpdate,
+    validateProfileUpdate,
+    validatePasswordChange,
 };
