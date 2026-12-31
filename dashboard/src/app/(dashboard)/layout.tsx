@@ -9,11 +9,13 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider defaultOpen className="h-dvh min-h-dvh overflow-hidden">
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <GlobalHeader />
-        <AuthGuard>{children}</AuthGuard>
+        <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+          <AuthGuard>{children}</AuthGuard>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );
