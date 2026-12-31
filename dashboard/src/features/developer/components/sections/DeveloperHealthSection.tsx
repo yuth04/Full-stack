@@ -19,17 +19,30 @@ export function DeveloperHealthSection({
   onRetry,
 }: DeveloperHealthSectionProps) {
   return (
-    <QueryState isLoading={isLoading} isError={isError} error={error} onRetry={onRetry}>
+    <QueryState
+      isLoading={isLoading}
+      isError={isError}
+      error={error}
+      onRetry={onRetry}
+    >
       {data && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricCard title="Backend API" value={data.backend} icon={<Server className="size-4" />} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <MetricCard
+            title="Backend API"
+            value={data.backend}
+            icon={<Server className="size-4" />}
+          />
           <MetricCard
             title="PostgreSQL"
             value={data.database.status}
             description={`Dialect: ${data.database.dialect}`}
             icon={<Database className="size-4" />}
           />
-          <MetricCard title="Redis" value={data.redis.status} icon={<HardDrive className="size-4" />} />
+          <MetricCard
+            title="Redis"
+            value={data.redis.status}
+            icon={<HardDrive className="size-4" />}
+          />
           <MetricCard
             title="Uptime"
             value={formatUptime(data.uptimeSeconds)}

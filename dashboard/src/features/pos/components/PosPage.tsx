@@ -13,11 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerTitle,
-} from "@/components/ui/drawer";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { formatCurrency } from "@/lib/utils";
 import { usePosCart } from "../hooks/usePosCart";
@@ -39,8 +35,9 @@ export function PosPage() {
   const cart = usePosCart();
   const warehousesQuery = usePosWarehouses();
   const checkout = usePosCheckout();
-  const [selectedWarehouseId, setSelectedWarehouseId] =
-    React.useState<number | null>(null);
+  const [selectedWarehouseId, setSelectedWarehouseId] = React.useState<
+    number | null
+  >(null);
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [categoryId, setCategoryId] = React.useState("");
@@ -328,20 +325,20 @@ export function PosPage() {
       )}
 
       {!warehousesQuery.isError && warehouses.length > 0 && (
-        <div className="fixed inset-x-4 bottom-4 z-40 lg:hidden">
+        <div className="fixed inset-x-3 bottom-3 z-40 lg:hidden">
           <Button
-            type="button"
             onClick={() => setCartDrawerOpen(true)}
-            className="flex h-12 w-full items-center justify-between rounded-2xl px-4 shadow-lg"
+            className="h-11 w-full justify-between rounded-xl shadow-md"
           >
-            <span className="flex items-center gap-2 text-sm font-semibold">
+            <span className="flex items-center gap-2">
               <ShoppingCart className="size-4" />
-              <span>View cart</span>
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-foreground/20 px-1.5 text-xs tabular-nums">
+              View cart
+              <Badge variant="secondary" className="h-5 px-1.5">
                 {cartCount}
-              </span>
+              </Badge>
             </span>
-            <span className="text-sm font-bold tabular-nums">
+
+            <span className="font-semibold tabular-nums">
               {formatCurrency(cart.totals.total)}
             </span>
           </Button>

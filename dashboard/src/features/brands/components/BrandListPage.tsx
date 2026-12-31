@@ -10,7 +10,6 @@ import {
   BadgeCheck,
   Package,
   PackagePlus,
-  Plus,
   RefreshCw,
 } from "lucide-react";
 
@@ -37,22 +36,16 @@ import { DeleteBrandDialog } from "./DeleteBrandDialog";
 import { useBrandList } from "../hooks/useBrand";
 import type { Brand } from "../types/brand";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
+import { PageHeaderSkeleton, StatsGridSkeleton, TableSkeleton } from "@/components/skeletons/PageSkeletons";
 
 const PAGE_SIZE = 10;
 
 function BrandTableLoadingState() {
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <div className="h-8 w-44 animate-pulse rounded-md bg-muted" />
-      <div className="grid gap-4 sm:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-24 animate-pulse rounded-xl border bg-muted/40"
-          />
-        ))}
-      </div>
-      <div className="h-96 animate-pulse rounded-xl border bg-muted/40" />
+    <div className="flex flex-col gap-6 p-4 sm:p-6">
+      <PageHeaderSkeleton />
+      <StatsGridSkeleton count={3} />
+      <TableSkeleton />
     </div>
   );
 }

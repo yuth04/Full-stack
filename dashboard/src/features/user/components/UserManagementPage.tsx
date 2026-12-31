@@ -3,6 +3,12 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  PageHeaderSkeleton,
+  StatsGridSkeleton,
+  TableSkeleton,
+} from "@/components/skeletons/PageSkeletons";
+
 import { useAuth } from "@/features/auth/components/AuthProvider";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { useRoles } from "@/features/roles/hooks/useRoles";
@@ -17,20 +23,35 @@ import { AssignRoleDialog } from "./AssignRoleDialog";
 
 const PAGE_SIZE = 10;
 
+function UsersLoadingState() {
+  return (
+    <main className="min-h-screen space-y-6 bg-background p-4 sm:p-6 lg:p-8">
+      {/* <PageHeaderSkeleton /> */}
+      {/* <StatsGridSkeleton count={3} /> */}
+      <TableSkeleton />
+    </main>
+  );
+}
+
 export function UsersManagementPage() {
   const [page, setPage] = React.useState(1);
   const [search, setSearch] = React.useState("");
-  const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
+  const [selectedUser, setSelectedUser] =
+    React.useState<User | null>(null);
 
   const { can } = usePermissions();
   const { user: actor } = useAuth();
 
   const canAssignRole = can("user.assign_role");
 
-  const { data, isLoading, isError, error, isFetching, refetch } = useUsers(
-    page,
-    PAGE_SIZE,
-  );
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useUsers(page, PAGE_SIZE);
 
   const {
     data: rolesResponse,
@@ -38,20 +59,39 @@ export function UsersManagementPage() {
     isError: isRolesError,
   } = useRoles("", canAssignRole);
 
-  // Match backend response: data.data.items
-  const users = data?.data ?? [];
-  const roles = rolesResponse?.data ?? [];
+  // Normalized fetchUsers returns PaginatedResponse<User>
+  const users: User[] = data?.data ?? [];
+
+  const totalPages = Math.max(
+    data?.pagination?.totalPages ?? 1,
+    1,
+  );
+
+  const roles = React.useMemo(() => {
+    const raw = rolesResponse?.data as unknown;
+
+    if (Array.isArray(raw)) return raw;
+
+    if (Array.isArray((raw as any)?.items)) {
+      return (raw as any).items;
+    }
+
+    return [];
+  }, [rolesResponse?.data]);
 
   const normalizedSearch = search.trim().toLowerCase();
 
-  const filteredUsers = users.filter((user) => {
-    const searchable = `${user.firstName ?? ""} ${user.lastName ?? ""} ${user.email ?? ""}`;
+  const filteredUsers = React.useMemo(() => {
+    if (!normalizedSearch) return users;
 
-    return searchable.toLowerCase().includes(normalizedSearch);
-  });
+    return users.filter((user) => {
+      const searchable = `${user.firstName ?? ""} ${
+        user.lastName ?? ""
+      } ${user.email ?? ""}`;
 
-  // Match backend response: data.data.pagination.totalPages
-  const totalPages = Math.max(data?.pagination?.totalPages ?? 1, 1);
+      return searchable.toLowerCase().includes(normalizedSearch);
+    });
+  }, [users, normalizedSearch]);
 
   React.useEffect(() => {
     if (page > totalPages) {
@@ -59,8 +99,13 @@ export function UsersManagementPage() {
     }
   }, [page, totalPages]);
 
+  if (isLoading) {
+    return <UsersLoadingState />;
+  }
+
   return (
     <main className="min-h-screen space-y-6 bg-background p-4 sm:p-6 lg:p-8">
+      {/* Page Header */}
       <UsersHeader
         search={search}
         onSearchChange={setSearch}
@@ -68,11 +113,10 @@ export function UsersManagementPage() {
         isFetching={isFetching}
       />
 
+      {/* Users Table */}
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="p-3 sm:p-5">
-          {isLoading ? (
-            <div className="h-64 animate-pulse rounded-lg bg-muted/40" />
-          ) : isError ? (
+          {isError ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
               <p className="text-sm text-destructive">
                 {error instanceof Error
@@ -80,14 +124,20 @@ export function UsersManagementPage() {
                   : "Failed to load users."}
               </p>
 
-              <Button variant="outline" onClick={() => refetch()}>
+              <Button
+                variant="outline"
+                onClick={() => refetch()}
+              >
                 Try again
               </Button>
             </div>
           ) : (
             <>
               {canAssignRole && isRolesError && (
-                <p role="alert" className="mb-3 text-sm text-destructive">
+                <p
+                  role="alert"
+                  className="mb-3 text-sm text-destructive"
+                >
                   Role options could not be loaded.
                 </p>
               )}
@@ -112,6 +162,7 @@ export function UsersManagementPage() {
         </div>
       </section>
 
+      {/* Assign Role Dialog */}
       <AssignRoleDialog
         user={selectedUser}
         roles={roles}

@@ -1,6 +1,9 @@
 import { Activity, Database, Settings2 } from "lucide-react";
 
-import type { DeveloperDatabaseHealth, DeveloperDatabaseMonitor } from "../../types/developer.type";
+import type {
+  DeveloperDatabaseHealth,
+  DeveloperDatabaseMonitor,
+} from "../../types/developer.type";
 import { MetricCard, QueryState } from "../DeveloperToolsUi";
 
 interface DeveloperDatabaseSectionProps {
@@ -21,9 +24,14 @@ export function DeveloperDatabaseSection({
   onRetry,
 }: DeveloperDatabaseSectionProps) {
   return (
-    <QueryState isLoading={isLoading} isError={isError} error={error} onRetry={onRetry}>
+    <QueryState
+      isLoading={isLoading}
+      isError={isError}
+      error={error}
+      onRetry={onRetry}
+    >
       {data && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <MetricCard
             title="Connection"
             value={data.status}

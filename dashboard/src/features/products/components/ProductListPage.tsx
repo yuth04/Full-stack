@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Package, RefreshCw, PackagePlus } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { useProducts } from "../hooks/useProducts";
 import type { Product } from "../types/product";
@@ -10,12 +11,28 @@ import { ProductFormDialog } from "./ProductFormDialog";
 import { ProductColumns } from "./ProductColumns";
 import { ProductStats } from "./ProductStats";
 import { DeleteProductDialog } from "./DeleteProductDialog";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 
+import {
+  PageHeaderSkeleton,
+  StatsGridSkeleton,
+  TableSkeleton,
+} from "@/components/skeletons/PageSkeletons";
+
 const LIMIT = 10;
+
+function ProductLoadingState() {
+  return (
+    <div className="min-h-screen space-y-6 bg-background p-4 sm:p-6 lg:p-8">
+      <PageHeaderSkeleton />
+      <StatsGridSkeleton count={3} />
+      <TableSkeleton />
+    </div>
+  );
+}
 
 export function ProductListPage() {
   const [page, setPage] = React.useState(1);
@@ -23,25 +40,30 @@ export function ProductListPage() {
   const [editing, setEditing] = React.useState<Product | null>(null);
   const [categoryId, setCategoryId] = React.useState<number | undefined>();
   const [brandId, setBrandId] = React.useState<number | undefined>();
+
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  // State for the delete dialog
+
   const [deleteTarget, setDeleteTarget] = React.useState<Product | null>(null);
+
   const { can } = usePermissions();
   const canCreate = can("product.create");
   const canUpdate = can("product.update");
   const canDelete = can("product.delete");
 
-  const { data, isLoading, isError, error, isFetching, refetch } = useProducts(
-    page,
-    LIMIT,
-    true,
-    categoryId,
-    brandId,
-  );
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useProducts(page, LIMIT, true, categoryId, brandId);
+
   const products = data?.data ?? [];
   const pagination = data?.pagination;
+
   const handleAddProduct = () => {
     setEditing(null);
     setFormOpen(true);
@@ -52,7 +74,6 @@ export function ProductListPage() {
     setFormOpen(true);
   };
 
-  // Just set the target, the dialog handles the rest
   const handleDeleteClick = (product: Product) => {
     setDeleteTarget(product);
   };
@@ -67,20 +88,7 @@ export function ProductListPage() {
   }, [searchParams, router, pathname, canCreate]);
 
   if (isLoading) {
-    return (
-      <div className="min-h-[60vh] space-y-6 p-6">
-        <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />
-        <div className="grid gap-4 sm:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <div
-              key={index}
-              className="h-32 animate-pulse rounded-xl border bg-muted/40"
-            />
-          ))}
-        </div>
-        <div className="h-80 animate-pulse rounded-xl border bg-muted/40" />
-      </div>
-    );
+    return <ProductLoadingState />;
   }
 
   if (isError) {
@@ -89,10 +97,13 @@ export function ProductListPage() {
         <div className="rounded-full bg-destructive/10 p-4">
           <Package className="h-7 w-7 text-destructive" />
         </div>
+
         <h2 className="text-lg font-semibold">Unable to load products</h2>
+
         <p className="max-w-md text-sm text-muted-foreground">
           {error.message || "Something went wrong while loading your products."}
         </p>
+
         <button
           onClick={() => refetch()}
           className="mt-2 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
@@ -113,6 +124,7 @@ export function ProductListPage() {
             <Package className="h-6 w-6 text-primary" />
             <h1 className="text-2xl font-bold tracking-tight">Products</h1>
           </div>
+
           <p className="mt-1 text-sm text-muted-foreground">
             Manage product details here; manage stock in Inventory.
           </p>

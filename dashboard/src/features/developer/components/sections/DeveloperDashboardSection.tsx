@@ -1,7 +1,16 @@
 import { Activity, Database, HardDrive, Server } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { DeveloperEvent, DeveloperOverview } from "../../types/developer.type";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type {
+  DeveloperEvent,
+  DeveloperOverview,
+} from "../../types/developer.type";
 import { DeveloperEventTable } from "../DeveloperEventTable";
 import { formatUptime, MetricCard, QueryState } from "../DeveloperToolsUi";
 
@@ -29,18 +38,31 @@ export function DeveloperDashboardSection({
   apiErrorsError,
 }: DeveloperDashboardSectionProps) {
   return (
-    <QueryState isLoading={isLoading} isError={isError} error={error} onRetry={onRetry}>
+    <QueryState
+      isLoading={isLoading}
+      isError={isError}
+      error={error}
+      onRetry={onRetry}
+    >
       {data && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard title="Backend API" value="Running" icon={<Server className="size-4" />} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <MetricCard
+              title="Backend API"
+              value="Running"
+              icon={<Server className="size-4" />}
+            />
             <MetricCard
               title="Database"
               value={data.health.database.status}
               description={data.health.database.dialect}
               icon={<Database className="size-4" />}
             />
-            <MetricCard title="Redis" value={data.health.redis.status} icon={<HardDrive className="size-4" />} />
+            <MetricCard
+              title="Redis"
+              value={data.health.redis.status}
+              icon={<HardDrive className="size-4" />}
+            />
             <MetricCard
               title="API requests"
               value={data.telemetry.totalRequests}
@@ -66,7 +88,8 @@ export function DeveloperDashboardSection({
               <CardHeader>
                 <CardTitle>Monitoring limits</CardTitle>
                 <CardDescription>
-                  Telemetry is process-local and resets when this API process restarts.
+                  Telemetry is process-local and resets when this API process
+                  restarts.
                 </CardDescription>
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground">
@@ -78,7 +101,9 @@ export function DeveloperDashboardSection({
           </div>
           {canViewApiErrors && (
             <Card>
-              <CardHeader><CardTitle>Recent failed API requests</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>Recent failed API requests</CardTitle>
+              </CardHeader>
               <CardContent>
                 {apiErrors ? (
                   <DeveloperEventTable events={apiErrors} />
@@ -88,7 +113,9 @@ export function DeveloperDashboardSection({
                   </p>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    {apiErrorsLoading || !apiErrorsError ? "Loading recent request events…" : "No recent request events."}
+                    {apiErrorsLoading || !apiErrorsError
+                      ? "Loading recent request events…"
+                      : "No recent request events."}
                   </p>
                 )}
               </CardContent>

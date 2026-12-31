@@ -6,7 +6,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Package, PackagePlus, Plus, RefreshCw, Tags } from "lucide-react";
+import { Package, PackagePlus, RefreshCw, Tags } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +25,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
+import {
+  PageHeaderSkeleton,
+  StatsGridSkeleton,
+  TableSkeleton,
+} from "@/components/skeletons/PageSkeletons";
+
 import { CategoryColumns } from "./CategoryColumns";
 import { CategoryFormDialog } from "./CategoryFormDialog";
 import { DeleteCategoryDialog } from "./DeleteCategoryDialog";
@@ -34,20 +41,14 @@ import { usePermissions } from "@/features/auth/hooks/usePermissions";
 
 const PAGE_SIZE = 10;
 
+
 function CategoryTableLoadingState() {
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <div className="h-8 w-48 animate-pulse rounded-md bg-muted" />
-      <div className="grid gap-4 sm:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-24 animate-pulse rounded-xl border bg-muted/40"
-          />
-        ))}
-      </div>
-      <div className="h-96 animate-pulse rounded-xl border bg-muted/40" />
-    </div>
+    <main className="min-h-screen space-y-6 bg-background p-4 sm:p-6 lg:p-8">
+      <PageHeaderSkeleton />
+      <StatsGridSkeleton count={3} />
+      <TableSkeleton />
+    </main>
   );
 }
 
@@ -56,64 +57,90 @@ export function CategoryListPage() {
   const [searchInput, setSearchInput] = React.useState("");
   const [search, setSearch] = React.useState("");
   const [formOpen, setFormOpen] = React.useState(false);
+
   const [editingCategory, setEditingCategory] = React.useState<Category | null>(
     null,
   );
+
   const [deleteTarget, setDeleteTarget] = React.useState<Category | null>(null);
+
   const { can } = usePermissions();
+
   const canCreate = can("category.create");
   const canUpdate = can("category.update");
   const canDelete = can("category.delete");
 
+  // Debounce category search
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
       setPage(1);
       setSearch(searchInput.trim());
     }, 300);
+
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  // Fetch categories
   const { data, isLoading, isError, error, isFetching, refetch } =
     useCategoryList(page, PAGE_SIZE, search);
+
   const categories = data?.data ?? [];
+
   const totalPages = Math.max(data?.pagination.last_page ?? 1, 1);
+
   React.useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
   }, [page, totalPages]);
 
+  // Category table
   const table = useReactTable({
     data: categories,
     columns: CategoryColumns,
     getCoreRowModel: getCoreRowModel(),
+
     meta: {
       onUpdateCategory: (category: Category) => {
         setEditingCategory(category);
         setFormOpen(true);
       },
-      onDeleteCategory: (category: Category) => setDeleteTarget(category),
+
+      onDeleteCategory: (category: Category) => {
+        setDeleteTarget(category);
+      },
+
       canUpdateCategory: canUpdate,
       canDeleteCategory: canDelete,
     },
   });
 
+  // Open create category dialog
   const handleAddCategory = () => {
     setEditingCategory(null);
     setFormOpen(true);
   };
 
-  if (isLoading) return <CategoryTableLoadingState />;
+  // Loading state
+  if (isLoading) {
+    return <CategoryTableLoadingState />;
+  }
 
+  // Error state
   if (isError) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 p-6 text-center">
         <div className="rounded-full bg-destructive/10 p-4">
           <Tags className="size-7 text-destructive" />
         </div>
+
         <h1 className="text-lg font-semibold">Unable to load categories</h1>
+
         <p className="max-w-md text-sm text-muted-foreground">
           {error.message ||
             "Something went wrong while loading your categories."}
         </p>
+
         <Button className="mt-2" onClick={() => refetch()}>
           <RefreshCw className="mr-2 size-4" />
           Try again
@@ -122,7 +149,9 @@ export function CategoryListPage() {
     );
   }
 
+  // Statistics
   const activeCount = categories.filter((category) => category.isActive).length;
+
   const productCount = categories.reduce(
     (total, category) => total + (category.products?.length ?? 0),
     0,
@@ -130,27 +159,21 @@ export function CategoryListPage() {
 
   return (
     <main className="min-h-screen space-y-6 bg-background p-4 sm:p-6 lg:p-8">
+      {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <Tags className="size-6 text-primary" />
+
             <h1 className="text-2xl font-bold tracking-tight">Categories</h1>
           </div>
+
           <p className="mt-1 text-sm text-muted-foreground">
             Organize products and manage category status.
           </p>
         </div>
+
         <div className="flex gap-2">
-          {/* <Button
-            variant="outline"
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
-            <RefreshCw
-              className={`mr-2 size-4 ${isFetching ? "animate-spin" : ""}`}
-            />
-            Refresh
-          </Button> */}
           {canCreate && (
             <Button onClick={handleAddCategory}>
               <PackagePlus className="mr-2 size-4" />
@@ -160,36 +183,45 @@ export function CategoryListPage() {
         </div>
       </div>
 
+      {/* Statistics Cards */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle>Total categories</CardTitle>
             <Tags className="size-4 text-muted-foreground" />
           </CardHeader>
+
           <CardContent>
             <div className="text-2xl font-bold">
               {data?.pagination.total ?? 0}
             </div>
+
             <CardDescription>Matching your current search</CardDescription>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle>Active on this page</CardTitle>
             <Tags className="size-4 text-muted-foreground" />
           </CardHeader>
+
           <CardContent>
             <div className="text-2xl font-bold">{activeCount}</div>
+
             <CardDescription>Active in the current results</CardDescription>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle>Products on this page</CardTitle>
             <Package className="size-4 text-muted-foreground" />
           </CardHeader>
+
           <CardContent>
             <div className="text-2xl font-bold">{productCount}</div>
+
             <CardDescription>
               Products associated with these categories
             </CardDescription>
@@ -197,14 +229,17 @@ export function CategoryListPage() {
         </Card>
       </div>
 
+      {/* Category Table */}
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-semibold tracking-tight">All Categories</h2>
+
             <p className="mt-1 text-xs text-muted-foreground">
               Search applies across all pages.
             </p>
           </div>
+
           <Input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
@@ -234,6 +269,7 @@ export function CategoryListPage() {
                   </TableRow>
                 ))}
               </TableHeader>
+
               <TableBody>
                 {table.getRowModel().rows.length ? (
                   table.getRowModel().rows.map((row) => (
@@ -264,6 +300,7 @@ export function CategoryListPage() {
             </Table>
           </div>
 
+          {/* Pagination */}
           <div className="mt-4 flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
               Page {page} of {totalPages}
@@ -271,6 +308,7 @@ export function CategoryListPage() {
                 <span className="ml-2 opacity-60">· updating...</span>
               )}
             </p>
+
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -280,6 +318,7 @@ export function CategoryListPage() {
               >
                 Previous
               </Button>
+
               <Button
                 variant="outline"
                 size="sm"
@@ -293,16 +332,22 @@ export function CategoryListPage() {
         </div>
       </section>
 
+      {/* Create / Update Category Dialog */}
       {formOpen && (
         <CategoryFormDialog
           open={formOpen}
           onOpenChange={(open) => {
             setFormOpen(open);
-            if (!open) setEditingCategory(null);
+
+            if (!open) {
+              setEditingCategory(null);
+            }
           }}
           category={editingCategory}
         />
       )}
+
+      {/* Delete Category Dialog */}
       {deleteTarget && (
         <DeleteCategoryDialog
           category={deleteTarget}

@@ -5,11 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/components/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
-import {
-  PageHeaderSkeleton,
-  StatsGridSkeleton,
-  TableSkeleton,
-} from "../skeletons/PageSkeletons";
 
 const PROTECTED_ROUTES = [
   { path: "/developer/api-monitor", permission: "system.api.monitor" },
@@ -61,6 +56,7 @@ const getLandingPath = (permissions: string[] = [], isSuperAdmin = false) => {
     )?.[1] ?? "/"
   );
 };
+
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
@@ -115,15 +111,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     landingPath,
   ]);
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-6 p-6">
-        <PageHeaderSkeleton />
-        <StatsGridSkeleton />
-        <TableSkeleton />
-      </div>
-    );
-  }
+  if (isLoading) return null;
 
   if (!user && isProtectedRoute) return null;
   if (isCustomer && isProtectedRoute) return null;

@@ -1,32 +1,26 @@
-export type CustomerStatus = 'Active' | 'Pending' | 'Inactive';
+export interface CustomerRole {
+  id: number;
+  name: string;
+}
 
 export interface Customer {
-  id: string;
-  name: string;
+  id: number;
+  firstName: string | null;
+  lastName: string | null;
   email: string;
-  phone: string;
-  orders: number;
-  spent: number;
-  status: CustomerStatus;
-  joined: string;
+  roleId: number;
+  phone: string | null;
+  avatar?: string | null;
+  isActive: boolean;
+  googleId: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  role: CustomerRole | null;
 }
 
-export interface CreateCustomerInput {
-  name: string;
-  email: string;
-  phone?: string;
-}
+export type CustomerStatus = "Active" | "Inactive";
 
-export interface CustomerStatsData {
-  total: number;
-  active: number;
-  pending: number;
-  revenue: number;
-}
-
-export interface CustomerQueryParams {
-  search?: string;
-  status?: 'All' | CustomerStatus;
-  page?: number;
-  limit?: number;
+export interface UpdateCustomerStatusInput {
+  isActive: boolean;
 }
