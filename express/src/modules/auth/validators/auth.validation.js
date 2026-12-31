@@ -1,6 +1,6 @@
 "use strict";
 
-const { AuthServiceError } = require("../services/auth.service");
+const {AuthServiceError} = require("../../../error/AuthServiceError")
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

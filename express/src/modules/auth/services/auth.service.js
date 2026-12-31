@@ -6,16 +6,8 @@ const authRepository = require("../repositories/auth.repostiory");
 const { createTokenPair, rotateRefreshToken, revokeRefreshToken } = require("./token.service");
 const { getRolePermissions } = require("../../../services/permission.service");
 const { validateLogin } = require("../validators/auth.validation");
-
+const {AuthServiceError} = require("../../../error/AuthServiceError")
 const DUMMY_HASH = "$2a$10$CwTycUXWue0Thq9StjUM0uJ8bY0mBq0h/1y2z3x4v5w6x7y8z9a0K";
-
-class AuthServiceError extends Error {
-    constructor(statusCode, message) {
-        super(message);
-        this.name = "AuthServiceError";
-        this.statusCode = statusCode;
-    }
-}
 
 const assertActiveRole = async (user) => {
     if (!user.role || !user.role.isActive) {
