@@ -13,7 +13,7 @@ const normalizeRole = (role?: string | null) =>
     .toLowerCase()
     .replace(/[\s_-]+/g, "");
 
-const ADMIN_ROLES = ["admin", "superadmin", "staff"];
+const ADMIN_ROLES = ["admin", "super-admin", "staff","manager","developer","cashier"];
 
 export function useLogin() {
   const { login } = useAuth();
