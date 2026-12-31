@@ -28,7 +28,6 @@ export default function LoginPage() {
   useEffect(() => {
     router.prefetch("/dashboard");
   }, [router]);
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setValidationError("");
@@ -45,14 +44,22 @@ export default function LoginPage() {
         rememberMe,
       });
 
-      // Clear form on success
       setEmail("");
       setPassword("");
       setRememberMe(false);
       setShowPassword(false);
+
+      setTimeout(() => {
+        router.replace("/dashboard");
+        router.refresh();
+        setTimeout(() => {
+          if (window.location.pathname.startsWith("/login")) {
+            window.location.replace("/dashboard");
+          }
+        }, 400);
+      }, 0);
     } catch {
-      // Error handled by useLogin's onError toast — keep the form values so
-      // the user can correct their email/password.
+      // Error handled by useLogin's onError toast
     }
   };
 

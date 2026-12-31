@@ -9,6 +9,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (user: User, token: string) => void;
+  updateUser: (patch: Partial<User>) => void;
   refreshUser: () => Promise<User>;
   logout: () => Promise<void>;
 }
@@ -42,8 +43,6 @@ function isAuthRejection(error: unknown): boolean {
   );
 }
 
-// Merge permissions from the response envelope into the user object.
-// Backend may return `permissions` as a sibling of `user`, or inside `user`.
 function normalizeUser(payload: { user: User; permissions?: string[] }): User {
   return {
     ...payload.user,
@@ -79,6 +78,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+
+  const updateUser = React.useCallback((patch: Partial<User>) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...patch };
+      localStorage.setItem("user", JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const refreshUser = React.useCallback(async () => {
     const response = await getCurrentUser();
@@ -211,7 +219,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, login, refreshUser, logout }}
+      value={{ user, isLoading, login, updateUser, refreshUser, logout }}
     >
       {children}
     </AuthContext.Provider>

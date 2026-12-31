@@ -9,9 +9,10 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
+  phone: string;
   role: Role | null;
   isActive?: boolean;
-  avatar?: string;
+  avatar?: string | null;
   permissions?: string[];
 }
 
