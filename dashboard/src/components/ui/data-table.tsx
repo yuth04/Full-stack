@@ -95,8 +95,6 @@ export function DataTable<
   page,
   totalPages,
   onPageChange,
-  isFetching,
-  onAddProduct,
   onDeleteProduct,
   onUpdateProduct,
   canDeleteProduct = false,
@@ -111,10 +109,8 @@ export function DataTable<
   const [globalFilter, setGlobalFilter] = React.useState("");
   const { can } = usePermissions();
 
-  const { data: categoriesData, isLoading: isLoadingCategories } =
-    useCategories(can("category.read"));
-  const { data: brandsData, isLoading: isLoadingBrands } =
-    useBrands(can("brand.read"));
+  const { data: categoriesData } = useCategories(can("category.read"));
+  const { data: brandsData } = useBrands(can("brand.read"));
 
   // All categories from DB (even if 0 products belong to them)
   const categories = React.useMemo(() => {
@@ -156,6 +152,17 @@ export function DataTable<
 
   const selectedCategory = String(categoryId ?? ALL_CATEGORIES);
   const selectedBrand = String(brandId ?? ALL_BRANDS);
+
+  const selectedCategoryLabel =
+    categoryId == null
+      ? ALL_CATEGORIES
+      : (categories.find((c) => c.id === categoryId)?.name ??
+        String(categoryId));
+
+  const selectedBrandLabel =
+    brandId == null
+      ? ALL_BRANDS
+      : (brands.find((b) => b.id === brandId)?.name ?? String(brandId));
 
   const table = useReactTable({
     data,
@@ -219,9 +226,8 @@ export function DataTable<
           {can("category.read") && (
             <Select
               value={selectedCategory}
-              disabled={isLoadingCategories}
               onValueChange={(value) => {
-                if (value === ALL_CATEGORIES) {
+                if (value === ALL_CATEGORIES || value == null) {
                   onCategoryChange(undefined);
                   return;
                 }
@@ -230,11 +236,9 @@ export function DataTable<
               }}
             >
               <SelectTrigger className="w-[160px]">
-                <SelectValue
-                  placeholder={
-                    isLoadingCategories ? "Loading..." : "Filter category"
-                  }
-                />
+                <SelectValue placeholder="Filter category">
+                  {selectedCategoryLabel}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL_CATEGORIES}>All Categories</SelectItem>
@@ -251,9 +255,8 @@ export function DataTable<
           {can("brand.read") && (
             <Select
               value={selectedBrand}
-              disabled={isLoadingBrands}
               onValueChange={(value) => {
-                if (value === ALL_BRANDS) {
+                if (value === ALL_BRANDS || value == null) {
                   onBrandChange(undefined);
                   return;
                 }
@@ -262,9 +265,9 @@ export function DataTable<
               }}
             >
               <SelectTrigger className="w-[150px]">
-                <SelectValue
-                  placeholder={isLoadingBrands ? "Loading..." : "Filter brand"}
-                />
+                <SelectValue placeholder="Filter brand">
+                  {selectedBrandLabel}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL_BRANDS}>All Brands</SelectItem>
@@ -337,7 +340,6 @@ export function DataTable<
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
           Page {page} of {Math.max(totalPages, 1)}
-          {isFetching && <span className="ml-2 opacity-60">· updating...</span>}
         </p>
 
         <div className="flex items-center gap-2">
@@ -345,7 +347,7 @@ export function DataTable<
             variant="outline"
             size="sm"
             onClick={() => onPageChange(page - 1)}
-            disabled={page <= 1 || isFetching}
+            disabled={page <= 1}
           >
             Previous
           </Button>
@@ -354,7 +356,7 @@ export function DataTable<
             variant="outline"
             size="sm"
             onClick={() => onPageChange(page + 1)}
-            disabled={page >= totalPages || isFetching}
+            disabled={page >= totalPages}
           >
             Next
           </Button>

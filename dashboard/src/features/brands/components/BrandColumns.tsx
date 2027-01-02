@@ -1,10 +1,17 @@
 "use client";
 
+import * as React from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +23,7 @@ import { buildImageUrl } from "@/lib/image";
 import type { Brand } from "../types/brand";
 
 function BrandLogo({ brand }: { brand: Brand }) {
+  const [zoomOpen, setZoomOpen] = React.useState(false);
   const imageUrl = buildImageUrl(brand.logo);
 
   if (!imageUrl) {
@@ -27,12 +35,34 @@ function BrandLogo({ brand }: { brand: Brand }) {
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={imageUrl}
-      alt={`${brand.name} logo`}
-      className="size-11 rounded-md border bg-white object-contain p-1"
-    />
+    <>
+      <button
+        type="button"
+        onClick={() => setZoomOpen(true)}
+        aria-label={`Zoom ${brand.name} logo`}
+        className="group relative block size-11 cursor-zoom-in overflow-hidden rounded-md border bg-white p-1 transition  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <img
+          src={imageUrl}
+          alt={`${brand.name} logo`}
+          className="size-full object-contain"
+        />
+      </button>
+
+      <Dialog open={zoomOpen} onOpenChange={setZoomOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader></DialogHeader>
+          <div className="flex items-center justify-center rounded-lg border bg-white p-6">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imageUrl}
+              alt={`${brand.name} logo`}
+              className="max-h-[65vh] w-auto object-contain"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

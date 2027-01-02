@@ -1,12 +1,11 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useState } from "react";
 
 import { CustomerStats } from "./CustomerStats";
 import { CustomerTable } from "./CustomerTable";
 
 import { useCustomers, useUpdateCustomerStatus } from "../hooks/useCustomer";
-
 import type { Customer, CustomerStatus } from "../types/customer.types";
 
 import {
@@ -29,13 +28,13 @@ function CustomersLoadingState() {
 
 export function CustomersPage() {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"All" | CustomerStatus>(
-    "All",
-  );
-
+  const [statusFilter, setStatusFilter] = useState<"All" | CustomerStatus>("All");
   const [page, setPage] = useState(1);
 
   const deferredSearch = useDeferredValue(search);
+
+  const isActiveParam =
+    statusFilter === "All" ? undefined : statusFilter === "Active";
 
   const {
     data: listData,
@@ -45,31 +44,19 @@ export function CustomersPage() {
     page,
     limit: PAGE_SIZE,
     search: deferredSearch.trim() || undefined,
+    isActive: isActiveParam,
   });
 
   const updateStatus = useUpdateCustomerStatus();
 
-  const rawCustomers: Customer[] = listData?.data ?? [];
-
-  const customers = useMemo(() => {
-    if (statusFilter === "All") return rawCustomers;
-
-    const wantActive = statusFilter === "Active";
-
-    return rawCustomers.filter((customer) => customer.isActive === wantActive);
-  }, [rawCustomers, statusFilter]);
-
-  const activeCount = rawCustomers.filter(
-    (customer) => customer.isActive,
-  ).length;
-
-  const inactiveCount = rawCustomers.length - activeCount;
-
+  const customers: Customer[] = listData?.data ?? [];
   const pagination = listData?.pagination;
 
-  const totalCount = pagination?.total ?? rawCustomers.length;
-
+  const totalCount = pagination?.total ?? customers.length;
   const totalPages = Math.max(pagination?.last_page ?? 1, 1);
+
+  const activeCount = customers.filter((c) => c.isActive).length;
+  const inactiveCount = customers.length - activeCount;
 
   const handleToggleStatus = (customer: Customer) => {
     updateStatus.mutate({
@@ -85,18 +72,15 @@ export function CustomersPage() {
   return (
     <main className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
       <div className="space-y-6">
-        {/* Page Header */}
         <div>
           <h1 className="text-2xl font-serif font-semibold tracking-tight">
             Customers
           </h1>
-
           <p className="text-sm text-muted-foreground">
             Manage your customers and track account status.
           </p>
         </div>
 
-        {/* Customer Statistics */}
         <CustomerStats
           total={totalCount}
           active={activeCount}
@@ -105,7 +89,6 @@ export function CustomersPage() {
           totalPages={totalPages}
         />
 
-        {/* Customer Table */}
         <CustomerTable
           customers={customers}
           totalCount={totalCount}
@@ -123,7 +106,6 @@ export function CustomersPage() {
           updating={updateStatus.isPending || isFetching}
         />
 
-        {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground">

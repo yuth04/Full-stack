@@ -31,7 +31,7 @@ export interface Product {
   price: string;
   isActive: boolean;
   image: string | null;
-  sku?: string | null;
+  slug?: string | null;
   createdAt: string;
   updatedAt: string;
   category: Category | null;

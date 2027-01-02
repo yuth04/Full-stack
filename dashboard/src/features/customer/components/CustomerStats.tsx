@@ -19,7 +19,7 @@ export function CustomerStats({
   totalPages,
 }: CustomerStatsProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
@@ -39,7 +39,9 @@ export function CustomerStats({
         <CardContent>
           <div className="text-2xl font-bold">{active}</div>
           <p className="text-xs text-muted-foreground">
-            {total > 0 ? `${Math.round((active / total) * 100)}% of total` : "0%"}
+            {total > 0
+              ? `${Math.round((active / total) * 100)}% of total`
+              : "0%"}
           </p>
         </CardContent>
       </Card>

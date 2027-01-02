@@ -5,11 +5,14 @@ const router = express.Router();
 
 const authenticate = require("../middleware/authMiddleware");
 const authorizePermission = require("../middleware/authorizePermission");
+
 const dashboardRoutes = require("../modules/dashboard/dashboard.routes");
 const profileRoutes = require("../modules/client/profile/profile.routes");
+
+// Protect everything below this line
 router.use(authenticate);
 
-// Protected dashboard route
+// Dashboard
 router.get(
     "/dashboard",
     authorizePermission("dashboard.read"),
@@ -22,9 +25,10 @@ router.get(
                 roleId: req.user.roleId,
             },
         });
-    }
+    },
 );
-router.use('/dashboard', dashboardRoutes);
-router.use("/profile",profileRoutes);
+
+router.use("/dashboard", dashboardRoutes);
+router.use("/profile", profileRoutes);
 
 module.exports = router;

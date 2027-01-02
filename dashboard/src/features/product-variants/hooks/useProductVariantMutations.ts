@@ -9,6 +9,12 @@ import {
 import { productVariantKeys } from "../lib/query-keys";
 import type { ProductVariantInput } from "../types/types";
 
+export const productVariantMutationKeys = {
+  create: ["product-variants", "create"] as const,
+  update: ["product-variants", "update"] as const,
+  delete: ["product-variants", "delete"] as const,
+};
+
 function useInvalidateVariantQueries() {
   const queryClient = useQueryClient();
 
@@ -31,6 +37,7 @@ export function useCreateProductVariant() {
   const invalidate = useInvalidateVariantQueries();
 
   return useMutation({
+    mutationKey: productVariantMutationKeys.create,
     mutationFn: ({
       productId,
       data,
@@ -60,6 +67,7 @@ export function useUpdateProductVariant() {
   const invalidate = useInvalidateVariantQueries();
 
   return useMutation({
+    mutationKey: productVariantMutationKeys.update,
     mutationFn: ({
       id,
       productId,
@@ -91,6 +99,7 @@ export function useDeleteProductVariant() {
   const invalidate = useInvalidateVariantQueries();
 
   return useMutation({
+    mutationKey: productVariantMutationKeys.delete,
     mutationFn: ({ id, productId }: { id: number; productId: number }) =>
       deleteProductVariant(productId, id),
     onSuccess: async (_result, variables) => {

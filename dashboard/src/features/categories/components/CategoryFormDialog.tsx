@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImagePlus, Loader2, Pencil, Plus, X } from "lucide-react";
+import { ImagePlus, Pencil, Plus, X } from "lucide-react";
 
 import {
   Dialog,
@@ -21,26 +21,22 @@ import {
   useCreateCategory,
   useUpdateCategory,
 } from "../hooks/useCategoryMutations";
-import {
-  categorySchema,
-  type CategoryFormValues,
-} from "../schemas/category";
-import type {
-  Category,
-  CategoryFormInput,
-} from "../types/category.type";
+import { categorySchema, type CategoryFormValues } from "../schemas/category";
+import type { Category, CategoryFormInput } from "../types/category.type";
 import { buildImageUrl } from "@/lib/image";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   category: Category | null;
+  onSubmittingChange?: (state: { pending: boolean; isEdit: boolean }) => void;
 }
 
 export function CategoryFormDialog({
   open,
   onOpenChange,
   category,
+  onSubmittingChange,
 }: Props) {
   const isEdit = Boolean(category?.id);
   const createMutation = useCreateCategory();
@@ -59,10 +55,36 @@ export function CategoryFormDialog({
     },
   });
 
+  const notifyPending = React.useCallback(
+    (pending: boolean) => {
+      onSubmittingChange?.({ pending, isEdit });
+    },
+    [onSubmittingChange, isEdit],
+  );
+
+  React.useEffect(() => {
+    if (!open) return;
+
+    setError("");
+    setLogoFile(null);
+    setPreview(null);
+    form.reset({
+      name: category?.name ?? "",
+      description: category?.description ?? "",
+      isActive: category?.isActive ?? true,
+    });
+  }, [open, category, form]);
+
   React.useEffect(() => {
     if (!preview) return;
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
+
+  const nameValue = form.watch("name") ?? "";
+  const hasRequiredInput = nameValue.trim().length > 0;
+  const hasChanges = form.formState.isDirty || Boolean(logoFile);
+  const isSubmitDisabled =
+    isPending || !hasRequiredInput || (isEdit && !hasChanges);
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -81,6 +103,14 @@ export function CategoryFormDialog({
     setPreview(URL.createObjectURL(file));
   };
 
+  const onInvalid = (errors: typeof form.formState.errors) => {
+    const message =
+      errors.name?.message ||
+      errors.description?.message ||
+      "Please check the highlighted fields before saving.";
+    setError(String(message));
+  };
+
   const onSubmit = (values: CategoryFormValues) => {
     setError("");
     const data: CategoryFormInput = {
@@ -89,15 +119,21 @@ export function CategoryFormDialog({
       isActive: values.isActive,
       logo: logoFile ?? undefined,
     };
-    const onSuccess = () => onOpenChange(false);
-    const onError = (mutationError: Error) =>
+
+    // Close immediately on valid submit; page-level useIsMutating drives the overlay
+    setLogoFile(null);
+    setPreview(null);
+    notifyPending(true);
+    onOpenChange(false);
+
+    const onSuccess = () => notifyPending(false);
+    const onError = (mutationError: Error) => {
+      notifyPending(false);
       setError(mutationError.message || "Could not save this category.");
+    };
 
     if (category?.id) {
-      updateMutation.mutate(
-        { id: category.id, data },
-        { onSuccess, onError },
-      );
+      updateMutation.mutate({ id: category.id, data }, { onSuccess, onError });
     } else {
       createMutation.mutate(data, { onSuccess, onError });
     }
@@ -130,21 +166,31 @@ export function CategoryFormDialog({
           </div>
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        <form
+          onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+          className="space-y-5"
+        >
           <div className="space-y-2">
             <Label>Category logo</Label>
             <div className="flex items-center gap-4">
               <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted">
                 {logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logoUrl} alt={`${category?.name ?? "Category"} logo preview`} className="h-full w-full object-contain p-2" />
+                  <img
+                    src={logoUrl}
+                    alt={`${category?.name ?? "Category"} logo preview`}
+                    className="h-full w-full object-contain p-2"
+                  />
                 ) : (
                   <ImagePlus className="size-8 text-muted-foreground" />
                 )}
                 {preview && (
                   <button
                     type="button"
-                    onClick={() => { setLogoFile(null); setPreview(null); }}
+                    onClick={() => {
+                      setLogoFile(null);
+                      setPreview(null);
+                    }}
                     disabled={isPending}
                     aria-label="Remove selected logo"
                     className="absolute right-1 top-1 rounded-full bg-black/70 p-1.5 text-white hover:bg-black disabled:opacity-50"
@@ -154,12 +200,25 @@ export function CategoryFormDialog({
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="category-logo" className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted">
+                <Label
+                  htmlFor="category-logo"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                >
                   <ImagePlus className="size-4" />
                   {category?.logo ? "Replace logo" : "Upload logo"}
                 </Label>
-                <Input id="category-logo" type="file" accept="image/*" className="hidden" disabled={isPending} onChange={handleLogoChange} />
-                <p className="text-xs text-muted-foreground">Image files up to 5 MB. Existing logos are kept unless replaced.</p>
+                <Input
+                  id="category-logo"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={isPending}
+                  onChange={handleLogoChange}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Image files up to 5 MB. Existing logos are kept unless
+                  replaced.
+                </p>
               </div>
             </div>
           </div>
@@ -200,14 +259,18 @@ export function CategoryFormDialog({
             control={form.control}
             name="isActive"
             render={({ field }) => (
-              <div className="flex items-center gap-2">
+              <div className="flex w-[150px] items-center gap-3 rounded-lg border border-border/60 bg-card p-3 shadow-sm">
                 <Checkbox
                   id="category-active"
                   checked={field.value}
-                  onCheckedChange={field.onChange}
+                  onCheckedChange={(checked) =>
+                    field.onChange(Boolean(checked))
+                  }
                   disabled={isPending}
                 />
-                <Label htmlFor="category-active">Active</Label>
+                <Label htmlFor="category-active" className="cursor-pointer">
+                  Active
+                </Label>
               </div>
             )}
           />
@@ -227,17 +290,8 @@ export function CategoryFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  Saving...
-                </>
-              ) : isEdit ? (
-                "Save changes"
-              ) : (
-                "Create category"
-              )}
+            <Button type="submit" disabled={isSubmitDisabled}>
+              {isEdit ? "Save changes" : "Create category"}
             </Button>
           </div>
         </form>

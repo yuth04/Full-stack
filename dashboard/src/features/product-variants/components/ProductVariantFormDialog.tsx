@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -20,18 +20,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+
 import { useProducts } from "@/features/products/hooks/useProducts";
 import type { Product } from "@/features/products/types/product";
+
 import {
   useCreateProductVariant,
   useUpdateProductVariant,
 } from "../hooks/useProductVariantMutations";
+
 import type { ProductVariant, ProductVariantInput } from "../types/types";
+
+import { generateVariantSku } from "../utils/generateVariantSku";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   variant: ProductVariant | null;
+  onSubmittingChange?: (state: { pending: boolean; isEdit: boolean }) => void;
 }
 
 interface FormValues {
@@ -54,48 +61,76 @@ const EMPTY_FORM: FormValues = {
 
 const PRODUCTS_PER_PAGE = 100;
 
+function buildInitialForm(variant: ProductVariant | null): FormValues {
+  if (!variant) return { ...EMPTY_FORM };
+
+  return {
+    productId: String(variant.productId),
+    variantName: variant.variantName,
+    sku: variant.sku ?? "",
+    costPrice: variant.costPrice === undefined ? "" : String(variant.costPrice),
+    sellingPrice: String(variant.sellingPrice),
+    isActive: variant.isActive,
+  };
+}
+
 export function ProductVariantFormDialog({
   open,
   onOpenChange,
   variant,
+  onSubmittingChange,
 }: Props) {
   const isEdit = Boolean(variant);
+
   const [values, setValues] = React.useState<FormValues>(EMPTY_FORM);
+
+  const [initialValues, setInitialValues] =
+    React.useState<FormValues>(EMPTY_FORM);
+
   const [error, setError] = React.useState("");
+
   const [productPage, setProductPage] = React.useState(1);
+
   const [availableProducts, setAvailableProducts] = React.useState<Product[]>(
     [],
   );
+
   const productsQuery = useProducts(
     productPage,
     PRODUCTS_PER_PAGE,
     open && !isEdit,
   );
+
   const createMutation = useCreateProductVariant();
   const updateMutation = useUpdateProductVariant();
+
   const isPending = createMutation.isPending || updateMutation.isPending;
 
+  // Notify parent about mutation state
+  const notifyPending = React.useCallback(
+    (pending: boolean) => {
+      onSubmittingChange?.({
+        pending,
+        isEdit,
+      });
+    },
+    [onSubmittingChange, isEdit],
+  );
+
+  // Initialize form
   React.useEffect(() => {
     if (!open) return;
+
+    const nextInitial = buildInitialForm(variant);
 
     setError("");
     setProductPage(1);
     setAvailableProducts([]);
-    setValues(
-      variant
-        ? {
-            productId: String(variant.productId),
-            variantName: variant.variantName,
-            sku: variant.sku ?? "",
-            costPrice:
-              variant.costPrice === undefined ? "" : String(variant.costPrice),
-            sellingPrice: String(variant.sellingPrice),
-            isActive: variant.isActive,
-          }
-        : EMPTY_FORM,
-    );
+    setInitialValues(nextInitial);
+    setValues(nextInitial);
   }, [open, variant]);
 
+  // Collect paginated products
   React.useEffect(() => {
     if (!open || isEdit || !productsQuery.data) return;
 
@@ -106,27 +141,77 @@ export function ProductVariantFormDialog({
           product,
         ]),
       );
-      productsQuery.data.data.forEach((product) =>
-        byId.set(product.id, product),
-      );
+
+      productsQuery.data.data.forEach((product) => {
+        byId.set(product.id, product);
+      });
+
       return Array.from(byId.values());
     });
   }, [open, isEdit, productPage, productsQuery.data]);
 
+  // Update individual form fields
   const updateField = <K extends keyof FormValues>(
     key: K,
     value: FormValues[K],
   ) => {
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => ({
+      ...current,
+      [key]: value,
+    }));
   };
 
+  // Handle product selection and automatic SKU generation
+  const handleProductChange = (productId: string | null) => {
+    setError("");
+
+    const selectedProductId = productId ?? "";
+
+    updateField("productId", selectedProductId);
+
+    if (!selectedProductId) {
+      updateField("sku", "");
+      return;
+    }
+
+    const generatedSku = generateVariantSku(Number(selectedProductId));
+
+    updateField("sku", generatedSku);
+  };
+
+  // Required field validation
+  const hasRequiredInput =
+    values.variantName.trim().length > 0 &&
+    values.costPrice.trim().length > 0 &&
+    values.sellingPrice.trim().length > 0 &&
+    values.sku.trim().length > 0 &&
+    (isEdit || values.productId.trim().length > 0);
+
+  // Detect changes
+  const hasChanges =
+    values.variantName.trim() !== initialValues.variantName.trim() ||
+    values.sku.trim() !== initialValues.sku.trim() ||
+    values.costPrice.trim() !== initialValues.costPrice.trim() ||
+    values.sellingPrice.trim() !== initialValues.sellingPrice.trim() ||
+    values.isActive !== initialValues.isActive ||
+    (!isEdit && values.productId !== initialValues.productId);
+
+  const isSubmitDisabled =
+    isPending ||
+    !hasRequiredInput ||
+    (!isEdit && productsQuery.isError) ||
+    (isEdit && !hasChanges);
+
+  // Submit form
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
 
     const productId = variant?.productId ?? Number(values.productId);
+
     const variantName = values.variantName.trim();
     const sku = values.sku.trim();
+
     const costPrice = Number(values.costPrice);
     const sellingPrice = Number(values.sellingPrice);
 
@@ -134,14 +219,17 @@ export function ProductVariantFormDialog({
       setError("Select a product for this variant.");
       return;
     }
+
     if (!variantName || variantName.length > 150) {
       setError("Variant name is required and must be 150 characters or fewer.");
       return;
     }
-    if (sku.length > 100) {
-      setError("SKU must be 100 characters or fewer.");
+
+    if (!sku || sku.length > 100) {
+      setError("A valid SKU is required.");
       return;
     }
+
     if (
       !values.costPrice.trim() ||
       !Number.isFinite(costPrice) ||
@@ -150,6 +238,7 @@ export function ProductVariantFormDialog({
       setError("Cost price must be a non-negative number.");
       return;
     }
+
     if (
       !values.sellingPrice.trim() ||
       !Number.isFinite(sellingPrice) ||
@@ -161,22 +250,48 @@ export function ProductVariantFormDialog({
 
     const data: ProductVariantInput = {
       variantName,
-      sku: sku || null,
+      sku,
       costPrice,
       sellingPrice,
       isActive: values.isActive,
     };
-    const onSuccess = () => onOpenChange(false);
-    const onError = (mutationError: Error) =>
+
+    // Close immediately on valid submit
+    notifyPending(true);
+    onOpenChange(false);
+
+    const onSuccess = () => {
+      notifyPending(false);
+    };
+
+    const onError = (mutationError: Error) => {
+      notifyPending(false);
       setError(mutationError.message || "Could not save this variant.");
+    };
 
     if (variant) {
       updateMutation.mutate(
-        { id: variant.id, productId: variant.productId, data },
-        { onSuccess, onError },
+        {
+          id: variant.id,
+          productId: variant.productId,
+          data,
+        },
+        {
+          onSuccess,
+          onError,
+        },
       );
     } else {
-      createMutation.mutate({ productId, data }, { onSuccess, onError });
+      createMutation.mutate(
+        {
+          productId,
+          data,
+        },
+        {
+          onSuccess,
+          onError,
+        },
+      );
     }
   };
 
@@ -195,10 +310,12 @@ export function ProductVariantFormDialog({
                 <Plus className="size-5" />
               )}
             </div>
+
             <div>
               <DialogTitle>
                 {isEdit ? "Edit product variant" : "Add product variant"}
               </DialogTitle>
+
               <DialogDescription>
                 {isEdit
                   ? "Update this variant’s details."
@@ -209,9 +326,11 @@ export function ProductVariantFormDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Product */}
           {isEdit ? (
             <div className="space-y-2">
               <Label>Product</Label>
+
               <Input
                 value={
                   variant?.product?.productName ??
@@ -219,6 +338,7 @@ export function ProductVariantFormDialog({
                 }
                 disabled
               />
+
               <p className="text-xs text-muted-foreground">
                 A variant cannot be moved to another product.
               </p>
@@ -226,9 +346,10 @@ export function ProductVariantFormDialog({
           ) : (
             <div className="space-y-2">
               <Label htmlFor="variant-product">Product *</Label>
+
               <Select
                 value={values.productId || undefined}
-                onValueChange={(value) => updateField("productId", value ?? "")}
+                onValueChange={handleProductChange}
                 disabled={
                   productsQuery.isLoading && availableProducts.length === 0
                 }
@@ -250,6 +371,7 @@ export function ProductVariantFormDialog({
                     }}
                   </SelectValue>
                 </SelectTrigger>
+
                 <SelectContent>
                   {availableProducts.map((product) => (
                     <SelectItem key={product.id} value={String(product.id)}>
@@ -258,9 +380,11 @@ export function ProductVariantFormDialog({
                   ))}
                 </SelectContent>
               </Select>
+
               {productsQuery.isError && (
                 <div className="flex items-center justify-between gap-3 text-xs text-destructive">
                   <span>{productsQuery.error.message}</span>
+
                   <Button
                     type="button"
                     variant="outline"
@@ -271,6 +395,7 @@ export function ProductVariantFormDialog({
                   </Button>
                 </div>
               )}
+
               {hasMoreProducts && (
                 <Button
                   type="button"
@@ -287,8 +412,10 @@ export function ProductVariantFormDialog({
             </div>
           )}
 
+          {/* Variant name */}
           <div className="space-y-2">
             <Label htmlFor="variant-name">Variant name *</Label>
+
             <Input
               id="variant-name"
               maxLength={150}
@@ -301,21 +428,29 @@ export function ProductVariantFormDialog({
             />
           </div>
 
+          {/* Automatic SKU */}
           <div className="space-y-2">
-            <Label htmlFor="variant-sku">SKU</Label>
+            <Label htmlFor="variant-sku">SKU (Auto-generated)</Label>
+
             <Input
               id="variant-sku"
-              maxLength={100}
               value={values.sku}
-              onChange={(event) => updateField("sku", event.target.value)}
-              placeholder="Optional SKU"
+              readOnly
+              placeholder="Select a product to generate SKU"
+              className="bg-muted font-mono"
               disabled={isPending}
             />
+
+            <p className="text-xs text-muted-foreground">
+              SKU is generated automatically when selecting a product.
+            </p>
           </div>
 
+          {/* Prices */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="variant-cost">Cost price *</Label>
+
               <Input
                 id="variant-cost"
                 type="number"
@@ -328,8 +463,10 @@ export function ProductVariantFormDialog({
                 disabled={isPending}
               />
             </div>
+
             <div className="space-y-2">
               <Label htmlFor="variant-selling">Selling price *</Label>
+
               <Input
                 id="variant-selling"
                 type="number"
@@ -344,25 +481,30 @@ export function ProductVariantFormDialog({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
+          {/* Active status */}
+          <div className="flex w-[150px] items-center gap-3 rounded-lg p-3 shadow-sm">
+            <Checkbox
+              id="variant-active"
               checked={values.isActive}
-              onChange={(event) =>
-                updateField("isActive", event.target.checked)
+              onCheckedChange={(checked) =>
+                updateField("isActive", Boolean(checked))
               }
               disabled={isPending}
-              className="size-4 accent-primary"
             />
-            Active
-          </label>
 
+            <Label htmlFor="variant-active" className="cursor-pointer">
+              Active
+            </Label>
+          </div>
+
+          {/* Error */}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}
 
+          {/* Actions */}
           <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
@@ -372,20 +514,9 @@ export function ProductVariantFormDialog({
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={isPending || (!isEdit && productsQuery.isError)}
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  Saving...
-                </>
-              ) : isEdit ? (
-                "Save changes"
-              ) : (
-                "Create variant"
-              )}
+
+            <Button type="submit" disabled={isSubmitDisabled}>
+              {isEdit ? "Save changes" : "Create variant"}
             </Button>
           </div>
         </form>

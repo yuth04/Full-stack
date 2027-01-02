@@ -9,6 +9,7 @@ const CUSTOMER_ATTRIBUTES = [
     'roleId',
     'phone',
     'isActive',
+    'avatar',
     'googleId',
     'lastLoginAt',
     'createdAt',

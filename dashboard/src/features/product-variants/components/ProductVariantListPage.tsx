@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useIsMutating } from "@tanstack/react-query";
 import {
   flexRender,
   getCoreRowModel,
@@ -34,6 +35,7 @@ import { DeleteProductVariantDialog } from "./DeleteProductVariantDialog";
 import { ProductVariantColumns } from "./ProductVariantColumns";
 import { ProductVariantFormDialog } from "./ProductVariantFormDialog";
 import { useProductVariantPage } from "../hooks/useProductVariants";
+import { productVariantMutationKeys } from "../hooks/useProductVariantMutations";
 import type { ProductVariant } from "../types/types";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 
@@ -42,8 +44,13 @@ import {
   StatsGridSkeleton,
   TableSkeleton,
 } from "@/components/skeletons/PageSkeletons";
+import { LoadingOverlay } from "@/components/loading/LoadingOverlay";
 
 const PAGE_SIZE = 10;
+
+interface FilterLoadingOverlayProps {
+  label: string;
+}
 
 const variantSearch: FilterFn<ProductVariant> = (
   row,
@@ -106,6 +113,13 @@ export function ProductVariantListPage() {
     isPlaceholderData,
     refetch,
   } = useProductVariantPage(page, PAGE_SIZE);
+
+  const isCreating =
+    useIsMutating({ mutationKey: productVariantMutationKeys.create }) > 0;
+  const isUpdating =
+    useIsMutating({ mutationKey: productVariantMutationKeys.update }) > 0;
+  const isDeleting =
+    useIsMutating({ mutationKey: productVariantMutationKeys.delete }) > 0;
 
   const variants = React.useMemo(() => data?.data ?? [], [data?.data]);
 
@@ -179,8 +193,18 @@ export function ProductVariantListPage() {
 
   const inactiveCount = variants.length - activeCount;
 
+  const overlayLabel = isUpdating
+    ? "Updating variant..."
+    : isCreating
+      ? "Creating variant..."
+      : isDeleting
+        ? "Deleting variant..."
+        : null;
+
   return (
     <main className="min-h-screen space-y-6 bg-background p-4 sm:p-6 lg:p-8">
+      {overlayLabel && <LoadingOverlay label={overlayLabel} />}
+
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -198,7 +222,10 @@ export function ProductVariantListPage() {
         </div>
 
         {canCreate && (
-          <Button onClick={handleAddVariant}>
+          <Button
+            className="bg-blue-600 dark:text-white"
+            onClick={handleAddVariant}
+          >
             <PackagePlus className="mr-2 size-4" />
             Add variant
           </Button>

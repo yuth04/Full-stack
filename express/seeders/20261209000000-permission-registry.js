@@ -1,6 +1,6 @@
 "use strict";
 
-const { syncPermissionRegistry } = require("../src/services/auth/permissionRegistry");
+const { syncPermissionRegistry } = require("../src/services/permissionRegistery");
 
 module.exports = {
     async up() {

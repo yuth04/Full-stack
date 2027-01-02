@@ -6,12 +6,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import {
-  BadgeCheck,
-  Package,
-  PackagePlus,
-  RefreshCw,
-} from "lucide-react";
+import { BadgeCheck, Package, PackagePlus, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +31,12 @@ import { DeleteBrandDialog } from "./DeleteBrandDialog";
 import { useBrandList } from "../hooks/useBrand";
 import type { Brand } from "../types/brand";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
-import { PageHeaderSkeleton, StatsGridSkeleton, TableSkeleton } from "@/components/skeletons/PageSkeletons";
+import {
+  PageHeaderSkeleton,
+  StatsGridSkeleton,
+  TableSkeleton,
+} from "@/components/skeletons/PageSkeletons";
+import { BrandStatsCards } from "./BrandStatsCards";
 
 const PAGE_SIZE = 10;
 
@@ -154,15 +154,19 @@ export function BrandListPage() {
             Refresh
           </Button> */}
           {canCreate && (
-            <Button onClick={handleAddBrand}>
+            <Button  className={"bg-blue-600 dark:text-white"} onClick={handleAddBrand}>
               <PackagePlus className="mr-2 size-4" />
               Add brand
             </Button>
           )}
         </div>
       </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
+      {/* BrandStatsCards */}
+      <BrandStatsCards
+        totalBrands={data?.pagination.total ?? 0}
+        brands={brands}
+      />
+      {/* <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle>Total brands</CardTitle>
@@ -199,7 +203,7 @@ export function BrandListPage() {
             </CardDescription>
           </CardContent>
         </Card>
-      </div>
+      </div> */}
 
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">

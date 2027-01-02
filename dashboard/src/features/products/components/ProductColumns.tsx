@@ -4,7 +4,10 @@ import Image from "next/image";
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,7 +27,7 @@ function ProductImage({ src, name }: { src: string | null; name: string }) {
 
   if (!imageUrl) {
     return (
-      <div className="flex size-12 items-center justify-center rounded-md border bg-muted text-xs">
+      <div className="flex size-12 items-center justify-center rounded-md border bg-muted text-xs text-muted-foreground">
         No image
       </div>
     );
@@ -35,7 +38,8 @@ function ProductImage({ src, name }: { src: string | null; name: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative size-12 overflow-hidden rounded-md border"
+        aria-label={`Zoom ${name} image`}
+        className="relative size-12 cursor-zoom-in overflow-hidden rounded-md border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Image
           src={imageUrl}
@@ -45,17 +49,19 @@ function ProductImage({ src, name }: { src: string | null; name: string }) {
           className="object-cover"
         />
       </button>
+
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl p-2">
-          <DialogTitle className="sr-only">{name}</DialogTitle>
-          <div className="relative aspect-square w-full">
-            <Image
-              src={imageUrl}
-              alt={name}
-              fill
-              sizes="(max-width: 768px) 100vw, 672px"
-              className="object-contain"
-            />
+        <DialogContent className="sm:max-w-lg">
+          <div className="flex items-center justify-center rounded-lg border bg-white p-6">
+            <div className="relative aspect-square max-h-[65vh] w-full">
+              <Image
+                src={imageUrl}
+                alt={name}
+                fill
+                sizes="(max-width: 768px) 100vw, 512px"
+                className="object-contain"
+              />
+            </div>
           </div>
         </DialogContent>
       </Dialog>
@@ -78,7 +84,7 @@ export const ProductColumns: ColumnDef<Product>[] = [
       <div className="min-w-[160px]">
         <p className="font-medium">{row.original.productName}</p>
         <p className="text-xs text-muted-foreground">
-          {row.original.sku ? `SKU: ${row.original.sku}` : "No SKU"}
+          {row.original.slug ? `Slug: ${row.original.slug}` : "No slug"}
         </p>
       </div>
     ),

@@ -3,7 +3,7 @@
 
 const posService = require("../services/pos.service");
 const orderService = require("../../orders/services/order.service");
-
+const {Warehouse} = require("../../../.././../models")
 const {
     validateCatalogQuery,
 } = require("../validators/pos.validation");

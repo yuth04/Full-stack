@@ -19,8 +19,6 @@ const authorizeProductVariantChanges = (mode) => async (req, res, next) => {
     if (mode === "create") {
         if (variants.length) requiredPermissions.add("product_variant.create");
     } else {
-        // Product synchronization can update submitted variants and remove any
-        // omitted ones, including rows created concurrently after this check.
         requiredPermissions.add("product_variant.delete");
         if (variants.some((variant) => variant.id !== undefined)) {
             requiredPermissions.add("product_variant.update");

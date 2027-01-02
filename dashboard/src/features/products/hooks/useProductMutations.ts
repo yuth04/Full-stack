@@ -11,9 +11,16 @@ import { brandKeys } from "@/features/brands/lib/query-keys";
 import { categoryKeys } from "@/features/categories/lib/query-keys";
 import type { ProductFormInput } from "../types/product";
 
+export const productMutationKeys = {
+  create: ["products", "create"] as const,
+  update: ["products", "update"] as const,
+  delete: ["products", "delete"] as const,
+};
+
 export function useCreateProduct() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: productMutationKeys.create,
     mutationFn: (data: ProductFormInput) => createProduct(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: productVariantKeys.all });
@@ -39,6 +46,7 @@ export function useCreateProduct() {
 export function useUpdateProduct() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: productMutationKeys.update,
     mutationFn: ({
       id,
       data,
@@ -70,6 +78,7 @@ export function useUpdateProduct() {
 export function useDeleteProduct() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: productMutationKeys.delete,
     mutationFn: (id: number) => deleteProduct(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: productKeys.all });

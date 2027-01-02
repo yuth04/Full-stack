@@ -5,11 +5,11 @@ const { findAvailableSlug } = require('../src/utils/slug');
 
 module.exports = (sequelize, DataTypes) => {
   class Product extends Model {
-    toJSON() {
-      const data = super.toJSON();
-      delete data.slug;
-      return data;
-    }
+    // toJSON() {
+    //   const data = super.toJSON();
+    //   delete data.slug;
+    //   return data;
+    // }
 
     static associate(models) {
       Product.belongsTo(models.Category, {

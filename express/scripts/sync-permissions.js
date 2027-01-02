@@ -4,7 +4,7 @@
 const models = require("../models");
 const {
     syncPermissionRegistry,
-} = require("../src/services/auth/permissionRegistry");
+} = require("../src/services/permissionRegistery");
 
 async function run() {
     try {

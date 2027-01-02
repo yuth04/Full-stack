@@ -11,8 +11,11 @@ const upload = require("../../../middleware/upload");
 const productImageController = require("./controller/productImage.controller");
 const productController = require("./controller/products.controller");
 const variantRoutes = require("./productVariant.routes");
+
+// Protect ALL product routes
 router.use(authenticate);
-/* -------- Image upload (literal path first) -------- */
+
+/* -------- Image upload -------- */
 router.post(
     "/upload-image",
     authorizePermission("product.create"),
@@ -20,7 +23,7 @@ router.post(
     productImageController.uploadSingleImage,
 );
 
-/* -------- Variants must come before /:id -------- */
+/* -------- Product variants -------- */
 router.use("/:productId/variants", variantRoutes);
 
 /* -------- Products CRUD -------- */
@@ -29,25 +32,29 @@ router.get(
     authorizePermission("product.read"),
     productController.getProducts,
 );
+
 router.get(
     "/:id",
     authorizePermission("product.read"),
     productController.getById,
 );
+
 router.post(
     "/",
     authorizePermission("product.create"),
-    authorizeProductVariantChanges("create"),
     upload.single("image"),
+    authorizeProductVariantChanges("create"),
     productController.createProduct,
 );
+
 router.put(
     "/:id",
     authorizePermission("product.update"),
-    authorizeProductVariantChanges("update"),
     upload.single("image"),
+    authorizeProductVariantChanges("update"),
     productController.updateProduct,
 );
+
 router.delete(
     "/:id",
     authorizePermission("product.delete"),

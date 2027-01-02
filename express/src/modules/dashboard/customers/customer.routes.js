@@ -33,7 +33,7 @@ router.get(
 
 router.patch(
   "/:id/status",
-  authorizePermission("user.update"), // or "customer.update"
+  authorizePermission("user.update"), 
   validateCustomerId,
   validateActiveStatusUpdate,
   customerController.updateActiveStatus

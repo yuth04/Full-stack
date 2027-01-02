@@ -17,7 +17,6 @@ const {
     findBatchById,
     findProductForUpdate,
     findVariantForProduct,
-    getActiveWarehouseCount,
     findPublicInStockProductIds,
 } = require("../repositories/inventory.repository");
 const warehouseRepo = require("../repositories/warehouse.repository");
@@ -30,7 +29,7 @@ const {
     toInteger,
     createError,
 } = require("../validators/inventory.validation");
-
+const { InventoryBalance, Product, ProductVariant, Warehouse, WarehouseLocation } = require("../../../../../models");
 /* ---------- pure helpers ---------- */
 
 const getAvailableQuantity = (balance) =>
@@ -972,7 +971,7 @@ const getStockBalance = async ({ productId, variantId, warehouseId, locationId }
     if (warehouseId != null) where.warehouseId = requirePositiveId(warehouseId, "warehouse ID");
     if (locationId != null) where.locationId = requirePositiveId(locationId, "location ID");
 
-    const { InventoryBalance, Product, ProductVariant, Warehouse, WarehouseLocation } = require("../../../../models");
+
     return InventoryBalance.findAll({
         where,
         include: [

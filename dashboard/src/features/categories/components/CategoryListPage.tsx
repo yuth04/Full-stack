@@ -1,21 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { useIsMutating } from "@tanstack/react-query";
 import {
   flexRender,
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Package, PackagePlus, RefreshCw, Tags } from "lucide-react";
+import { PackagePlus, RefreshCw, Tags } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -36,11 +30,13 @@ import { CategoryColumns } from "./CategoryColumns";
 import { CategoryFormDialog } from "./CategoryFormDialog";
 import { DeleteCategoryDialog } from "./DeleteCategoryDialog";
 import { useCategoryList } from "../hooks/useCategory";
+import { categoryMutationKeys } from "../hooks/useCategoryMutations";
 import type { Category } from "../types/category.type";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
+import { CategoryStatsCards } from "./CategoryStatsCard";
+import { LoadingOverlay } from "@/components/loading/LoadingOverlay";
 
 const PAGE_SIZE = 10;
-
 
 function CategoryTableLoadingState() {
   return (
@@ -56,6 +52,7 @@ export function CategoryListPage() {
   const [page, setPage] = React.useState(1);
   const [searchInput, setSearchInput] = React.useState("");
   const [search, setSearch] = React.useState("");
+  const [isFilterPending, setIsFilterPending] = React.useState(false);
   const [formOpen, setFormOpen] = React.useState(false);
 
   const [editingCategory, setEditingCategory] = React.useState<Category | null>(
@@ -72,17 +69,34 @@ export function CategoryListPage() {
 
   // Debounce category search
   React.useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
+
+    setIsFilterPending(true);
     const timer = window.setTimeout(() => {
       setPage(1);
-      setSearch(searchInput.trim());
+      setSearch(trimmed);
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   // Fetch categories
   const { data, isLoading, isError, error, isFetching, refetch } =
     useCategoryList(page, PAGE_SIZE, search);
+
+  const isCreating =
+    useIsMutating({ mutationKey: categoryMutationKeys.create }) > 0;
+  const isUpdating =
+    useIsMutating({ mutationKey: categoryMutationKeys.update }) > 0;
+  const isDeleting =
+    useIsMutating({ mutationKey: categoryMutationKeys.delete }) > 0;
+
+  React.useEffect(() => {
+    if (!isFetching) {
+      setIsFilterPending(false);
+    }
+  }, [isFetching]);
 
   const categories = data?.data ?? [];
 
@@ -149,16 +163,21 @@ export function CategoryListPage() {
     );
   }
 
-  // Statistics
-  const activeCount = categories.filter((category) => category.isActive).length;
-
-  const productCount = categories.reduce(
-    (total, category) => total + (category.products?.length ?? 0),
-    0,
-  );
+  const showFilterOverlay = isFilterPending && isFetching;
+  const overlayLabel = isUpdating
+    ? "Updating category..."
+    : isCreating
+      ? "Creating category..."
+      : isDeleting
+        ? "Deleting category..."
+        : showFilterOverlay
+          ? "Filtering categories..."
+          : null;
 
   return (
     <main className="min-h-screen space-y-6 bg-background p-4 sm:p-6 lg:p-8">
+      {overlayLabel && <LoadingOverlay label={overlayLabel} />}
+
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -175,7 +194,10 @@ export function CategoryListPage() {
 
         <div className="flex gap-2">
           {canCreate && (
-            <Button onClick={handleAddCategory}>
+            <Button
+              className="bg-blue-600 dark:text-white"
+              onClick={handleAddCategory}
+            >
               <PackagePlus className="mr-2 size-4" />
               Add category
             </Button>
@@ -184,50 +206,10 @@ export function CategoryListPage() {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle>Total categories</CardTitle>
-            <Tags className="size-4 text-muted-foreground" />
-          </CardHeader>
-
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {data?.pagination.total ?? 0}
-            </div>
-
-            <CardDescription>Matching your current search</CardDescription>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle>Active on this page</CardTitle>
-            <Tags className="size-4 text-muted-foreground" />
-          </CardHeader>
-
-          <CardContent>
-            <div className="text-2xl font-bold">{activeCount}</div>
-
-            <CardDescription>Active in the current results</CardDescription>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle>Products on this page</CardTitle>
-            <Package className="size-4 text-muted-foreground" />
-          </CardHeader>
-
-          <CardContent>
-            <div className="text-2xl font-bold">{productCount}</div>
-
-            <CardDescription>
-              Products associated with these categories
-            </CardDescription>
-          </CardContent>
-        </Card>
-      </div>
+      <CategoryStatsCards
+        totalCategories={data?.pagination.total ?? 0}
+        categories={categories}
+      />
 
       {/* Category Table */}
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -313,7 +295,10 @@ export function CategoryListPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPage((current) => current - 1)}
+                onClick={() => {
+                  setPage((current) => current - 1);
+                  setIsFilterPending(true);
+                }}
                 disabled={page <= 1 || isFetching}
               >
                 Previous
@@ -322,7 +307,10 @@ export function CategoryListPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPage((current) => current + 1)}
+                onClick={() => {
+                  setPage((current) => current + 1);
+                  setIsFilterPending(true);
+                }}
                 disabled={page >= totalPages || isFetching}
               >
                 Next

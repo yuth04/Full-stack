@@ -11,11 +11,11 @@ async function listCustomers(query = {}) {
     const rawLimit = Number(query.limit) || CUSTOMER_QUERY_DEFAULTS.LIMIT;
     const limit = Math.min(Math.max(rawLimit, 1), CUSTOMER_QUERY_DEFAULTS.MAX_LIMIT);
 
-    let isActive = null;
+    let isActive;
     if (query.isActive === "true" || query.isActive === true) isActive = true;
-    if (query.isActive === "false" || query.isActive === false) isActive = false;
+    else if (query.isActive === "false" || query.isActive === false) isActive = false;
 
-    return customerRepository.findCustomers({
+    const result = await customerRepository.findCustomers({
         page,
         limit,
         search: query.search ? String(query.search).trim() : "",
@@ -23,6 +23,8 @@ async function listCustomers(query = {}) {
         createdFrom: query.createdFrom || null,
         createdTo: query.createdTo || null,
     });
+
+    return result;
 }
 
 async function getCustomerById(id) {

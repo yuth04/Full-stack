@@ -7,7 +7,6 @@ import {
   Package,
   ImagePlus,
   X,
-  Loader2,
   Plus,
   Pencil,
   ChevronDown,
@@ -63,11 +62,13 @@ import {
 
 // Import utils
 import { buildImageUrl } from "@/lib/image";
+import { generateVariantSku } from "../utils/generateVariantSku";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   product: Product | null;
+  onSubmittingChange?: (state: { pending: boolean; isEdit: boolean }) => void;
 }
 
 function extractList<T extends { id: number; name: string }>(
@@ -180,7 +181,12 @@ function NameSelect({
   );
 }
 
-export function ProductFormDialog({ open, onOpenChange, product }: Props) {
+export function ProductFormDialog({
+  open,
+  onOpenChange,
+  product,
+  onSubmittingChange,
+}: Props) {
   const isEdit = Boolean(product?.id);
   const { can } = usePermissions();
   const canReadVariants = can("product_variant.read");
@@ -229,6 +235,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
       variants: [],
     },
   });
+
   const {
     fields: variantFields,
     append: appendVariant,
@@ -249,6 +256,20 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
     number | null
   >(null);
   const isFormLocked = isPending || (isEdit && isLoadingDetail);
+
+  const productNameValue = form.watch("productName") ?? "";
+  const hasRequiredInput = productNameValue.trim().length > 0;
+  const hasMediaChange = Boolean(imageFile) || imageRemoved;
+  const hasChanges = form.formState.isDirty || hasMediaChange;
+  const isSubmitDisabled =
+    isFormLocked || !hasRequiredInput || (isEdit && !hasChanges);
+
+  const notifyPending = React.useCallback(
+    (pending: boolean) => {
+      onSubmittingChange?.({ pending, isEdit });
+    },
+    [onSubmittingChange, isEdit],
+  );
 
   // Reset form when dialog opens/closes
   React.useEffect(() => {
@@ -329,6 +350,23 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
     setImageRemoved(true);
   };
 
+  const onInvalid = (errors: typeof form.formState.errors) => {
+    const firstVariantError = Array.isArray(errors.variants)
+      ? errors.variants.find(Boolean)
+      : undefined;
+
+    const message =
+      errors.productName?.message ||
+      errors.price?.message ||
+      firstVariantError?.variantName?.message ||
+      firstVariantError?.sku?.message ||
+      firstVariantError?.costPrice?.message ||
+      firstVariantError?.sellingPrice?.message ||
+      "Please check the highlighted fields before saving.";
+
+    setError(String(message));
+  };
+
   const onSubmit = (data: ProductFormValues) => {
     setError("");
 
@@ -355,17 +393,30 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
         : {}),
     };
 
-    const onSuccess = () => onOpenChange(false);
-    const onError = (err: Error) =>
+    // Close immediately on valid submit and hand the overlay state to ProductListPage
+    setImageFile(null);
+    setPreview(null);
+    notifyPending(true);
+    onOpenChange(false);
+
+    const handleSettledError = (err: Error) => {
+      notifyPending(false);
       setError(err.message || "Something went wrong.");
+    };
 
     if (isEdit && product?.id) {
       updateMut.mutate(
         { id: product.id, data: payload },
-        { onSuccess, onError },
+        {
+          onSuccess: () => notifyPending(false),
+          onError: handleSettledError,
+        },
       );
     } else {
-      createMut.mutate(payload, { onSuccess, onError });
+      createMut.mutate(payload, {
+        onSuccess: () => notifyPending(false),
+        onError: handleSettledError,
+      });
     }
   };
 
@@ -397,7 +448,10 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
           </div>
         </DialogHeader>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 pt-2">
+        <form
+          onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+          className="space-y-5 pt-2"
+        >
           {/* Image Upload */}
           <div className="space-y-2">
             <Label>Product Image</Label>
@@ -465,198 +519,205 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
 
           {/* Price */}
           <div className="space-y-2">
-              <Label htmlFor="price">Price *</Label>
-              <Input
-                id="price"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                {...form.register("price", { valueAsNumber: true })}
-                disabled={isFormLocked}
-              />
-              {form.formState.errors.price && (
-                <p className="text-xs text-destructive">
-                  {form.formState.errors.price.message}
-                </p>
-              )}
+            <Label htmlFor="price">Price *</Label>
+            <Input
+              id="price"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+              {...form.register("price", { valueAsNumber: true })}
+              disabled={isFormLocked}
+            />
+            {form.formState.errors.price && (
+              <p className="text-xs text-destructive">
+                {form.formState.errors.price.message}
+              </p>
+            )}
           </div>
 
           {canReadVariants && (
-          <section className="space-y-3 rounded-lg border p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold">Product Variants</h3>
-                <p className="text-xs text-muted-foreground">
-                  Set variant name, SKU, cost, selling price, and status.
-                </p>
+            <section className="space-y-3 rounded-lg border p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Product Variants</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Set variant name, SKU, cost, selling price, and status.
+                  </p>
+                </div>
+                {canBulkManageVariants && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isFormLocked}
+                    onClick={() =>
+                      appendVariant({
+                        variantName: "",
+                        sku: generateVariantSku(),
+                        costPrice: 0,
+                        sellingPrice: 0,
+                        isActive: true,
+                      })
+                    }
+                  >
+                    <Plus className="mr-1 h-4 w-4" />
+                    Add Variant
+                  </Button>
+                )}
               </div>
-              {canBulkManageVariants && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isFormLocked}
-                  onClick={() =>
-                    appendVariant({
-                      variantName: "",
-                      sku: "",
-                      costPrice: 0,
-                      sellingPrice: 0,
-                      isActive: true,
-                    })
-                  }
-                >
-                  <Plus className="mr-1 h-4 w-4" />
-                  Add Variant
-                </Button>
-              )}
-            </div>
 
-            {isEdit && isLoadingDetail ? (
-              <p className="text-sm text-muted-foreground">
-                Loading existing variants...
-              </p>
-            ) : variantFields.length === 0 ? (
-              <p className="rounded-md bg-muted/50 p-3 text-sm text-muted-foreground">
-                No variants yet. Add one or save the product without variants.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {variantFields.map((variant, index) => {
-                  const variantErrors =
-                    form.formState.errors.variants?.[index];
-                  const variantId = form.getValues(`variants.${index}.id`);
-                  const variantLocked = isFormLocked || !canBulkManageVariants;
-                  const canRemoveVariant = canBulkManageVariants;
+              {isEdit && isLoadingDetail ? (
+                <p className="text-sm text-muted-foreground">
+                  Loading existing variants...
+                </p>
+              ) : variantFields.length === 0 ? (
+                <p className="rounded-md bg-muted/50 p-3 text-sm text-muted-foreground">
+                  No variants yet. Add one or save the product without variants.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {variantFields.map((variant, index) => {
+                    const variantErrors =
+                      form.formState.errors.variants?.[index];
+                    const variantId = form.getValues(`variants.${index}.id`);
+                    const variantLocked =
+                      isFormLocked || !canBulkManageVariants;
+                    const canRemoveVariant = canBulkManageVariants;
 
-                  return (
-                    <div
-                      key={variant.fieldKey}
-                      className="space-y-3 rounded-md bg-muted/30 p-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-medium">
-                          Variant {index + 1}
-                        </p>
-                        {canRemoveVariant && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Remove variant ${index + 1}`}
-                            disabled={isFormLocked}
-                            onClick={() => {
-                              if (variantId) {
-                                setRemoveVariantIndex(index);
-                              } else {
-                                removeVariant(index);
-                              }
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        )}
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`variant-name-${index}`}>
-                            Variant Name *
-                          </Label>
-                          <Input
-                            id={`variant-name-${index}`}
-                            {...form.register(
-                              `variants.${index}.variantName`,
-                            )}
-                            disabled={variantLocked}
-                          />
-                          {variantErrors?.variantName?.message && (
-                            <p className="text-xs text-destructive">
-                              {variantErrors.variantName.message}
-                            </p>
+                    return (
+                      <div
+                        key={variant.fieldKey}
+                        className="space-y-3 rounded-md bg-muted/30 p-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-medium">
+                            Variant {index + 1}
+                          </p>
+                          {canRemoveVariant && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Remove variant ${index + 1}`}
+                              disabled={isFormLocked}
+                              onClick={() => {
+                                if (variantId) {
+                                  setRemoveVariantIndex(index);
+                                } else {
+                                  removeVariant(index);
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
                           )}
                         </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`variant-sku-${index}`}>SKU</Label>
-                          <Input
-                            id={`variant-sku-${index}`}
-                            {...form.register(`variants.${index}.sku`)}
-                            disabled={variantLocked}
-                          />
-                          {variantErrors?.sku?.message && (
-                            <p className="text-xs text-destructive">
-                              {variantErrors.sku.message}
-                            </p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`variant-cost-${index}`}>
-                            Cost Price *
-                          </Label>
-                          <Input
-                            id={`variant-cost-${index}`}
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            {...form.register(
-                              `variants.${index}.costPrice`,
-                              { valueAsNumber: true },
-                            )}
-                            disabled={variantLocked}
-                          />
-                          {variantErrors?.costPrice?.message && (
-                            <p className="text-xs text-destructive">
-                              {variantErrors.costPrice.message}
-                            </p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`variant-price-${index}`}>
-                            Selling Price *
-                          </Label>
-                          <Input
-                            id={`variant-price-${index}`}
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            {...form.register(
-                              `variants.${index}.sellingPrice`,
-                              { valueAsNumber: true },
-                            )}
-                            disabled={variantLocked}
-                          />
-                          {variantErrors?.sellingPrice?.message && (
-                            <p className="text-xs text-destructive">
-                              {variantErrors.sellingPrice.message}
-                            </p>
-                          )}
-                        </div>
-                      </div>
 
-                      <Controller
-                        control={form.control}
-                        name={`variants.${index}.isActive`}
-                        render={({ field }) => (
-                          <div className="flex items-center gap-2">
-                            <Checkbox
-                              id={`variant-active-${index}`}
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="space-y-1.5">
+                            <Label htmlFor={`variant-name-${index}`}>
+                              Variant Name *
+                            </Label>
+                            <Input
+                              id={`variant-name-${index}`}
+                              {...form.register(
+                                `variants.${index}.variantName`,
+                              )}
                               disabled={variantLocked}
                             />
-                            <Label htmlFor={`variant-active-${index}`}>
-                              Active variant
-                            </Label>
+                            {variantErrors?.variantName?.message && (
+                              <p className="text-xs text-destructive">
+                                {variantErrors.variantName.message}
+                              </p>
+                            )}
                           </div>
-                        )}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+
+                          <div className="space-y-1.5 ">
+                            <Label htmlFor={`variant-sku-${index}`}>
+                              SKU (Auto-generated)
+                            </Label>
+                            <Input
+                              id={`variant-sku-${index}`}
+                              {...form.register(`variants.${index}.sku`)}
+                              readOnly
+                              className="bg-muted font-mono hover:cursor-not-allowed"
+                              disabled
+                            />
+                            {variantErrors?.sku?.message && (
+                              <p className="text-xs text-destructive">
+                                {variantErrors.sku.message}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label htmlFor={`variant-cost-${index}`}>
+                              Cost Price *
+                            </Label>
+                            <Input
+                              id={`variant-cost-${index}`}
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              {...form.register(`variants.${index}.costPrice`, {
+                                valueAsNumber: true,
+                              })}
+                              disabled={variantLocked}
+                            />
+                            {variantErrors?.costPrice?.message && (
+                              <p className="text-xs text-destructive">
+                                {variantErrors.costPrice.message}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label htmlFor={`variant-price-${index}`}>
+                              Selling Price *
+                            </Label>
+                            <Input
+                              id={`variant-price-${index}`}
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              {...form.register(
+                                `variants.${index}.sellingPrice`,
+                                { valueAsNumber: true },
+                              )}
+                              disabled={variantLocked}
+                            />
+                            {variantErrors?.sellingPrice?.message && (
+                              <p className="text-xs text-destructive">
+                                {variantErrors.sellingPrice.message}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <Controller
+                          control={form.control}
+                          name={`variants.${index}.isActive`}
+                          render={({ field }) => (
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                id={`variant-active-${index}`}
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                disabled={variantLocked}
+                              />
+                              <Label htmlFor={`variant-active-${index}`}>
+                                Active variant
+                              </Label>
+                            </div>
+                          )}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           )}
 
           {/* Category & Brand */}
@@ -746,26 +807,22 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isFormLocked}>
-              {isPending ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
+            <Button
+              className={"dark:text-white bg-blue-600 hover:bg-blue-500"}
+              type="submit"
+              disabled={isSubmitDisabled}
+            >
+              {isEdit ? (
+                <Pencil className="mr-2 h-4 w-4" />
               ) : (
-                <>
-                  {isEdit ? (
-                    <Pencil className="mr-2 h-4 w-4" />
-                  ) : (
-                    <Plus className="mr-2 h-4 w-4" />
-                  )}
-                  {isEdit ? "Update Product" : "Create Product"}
-                </>
+                <Plus className="mr-2 h-4 w-4" />
               )}
+              {isEdit ? "Update Product" : "Create Product"}
             </Button>
           </div>
         </form>
       </DialogContent>
+
       <AlertDialog
         open={removeVariantIndex !== null}
         onOpenChange={(open) => {

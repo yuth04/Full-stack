@@ -12,24 +12,28 @@ const {
     WarehouseLocation,
 } = require("../../../../../models");
 
-const listWarehouses = () => {
-    return Warehouse.findAll({
-        where: { isActive: true },
-        attributes: ["id", "code", "name", "isDefault"],
-        include: [
-            {
-                model: WarehouseLocation,
-                as: "locations",
-                attributes: ["id", "code", "name"],
-                where: { isActive: true },
-                required: false,
-            },
-        ],
-        order: [
-            ["isDefault", "DESC"],
-            ["name", "ASC"],
-        ],
-    });
+const listWarehouses = async (_req, res) => {
+    try {
+        const warehouses = await posService.listWarehouses();
+
+        return res.json({
+            success: true,
+            message: "POS warehouses fetched successfully.",
+            data: warehouses.map((w) => ({
+                id: w.id,
+                code: w.code,
+                name: w.name,
+                isDefault: w.isDefault,
+                locations: [],
+            })),
+        });
+    } catch (error) {
+        return sendError(
+            res,
+            error,
+            "Failed to fetch POS warehouses."
+        );
+    }
 };
 
 const findActiveWarehouse = (warehouseId) => {

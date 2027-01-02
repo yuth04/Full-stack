@@ -3,8 +3,8 @@
 import * as React from "react";
 import { Package, RefreshCw, PackagePlus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useIsMutating } from "@tanstack/react-query";
 
-import { useProducts } from "../hooks/useProducts";
 import type { Product } from "../types/product";
 
 import { ProductFormDialog } from "./ProductFormDialog";
@@ -21,6 +21,9 @@ import {
   StatsGridSkeleton,
   TableSkeleton,
 } from "@/components/skeletons/PageSkeletons";
+import { useProducts } from "../hooks/useProducts";
+import { productMutationKeys } from "../hooks/useProductMutations";
+import { LoadingOverlay } from "@/components/loading/LoadingOverlay";
 
 const LIMIT = 10;
 
@@ -34,12 +37,17 @@ function ProductLoadingState() {
   );
 }
 
+interface FilterLoadingOverlayProps {
+  label: string;
+}
+
 export function ProductListPage() {
   const [page, setPage] = React.useState(1);
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Product | null>(null);
   const [categoryId, setCategoryId] = React.useState<number | undefined>();
   const [brandId, setBrandId] = React.useState<number | undefined>();
+  const [isFilterPending, setIsFilterPending] = React.useState(false);
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -52,17 +60,30 @@ export function ProductListPage() {
   const canUpdate = can("product.update");
   const canDelete = can("product.delete");
 
-  const {
-    data,
-    isLoading,
-    isError,
-    error,
-    isFetching,
-    refetch,
-  } = useProducts(page, LIMIT, true, categoryId, brandId);
+  const { data, isLoading, isError, error, isFetching, refetch } = useProducts(
+    page,
+    LIMIT,
+    true,
+    categoryId,
+    brandId,
+  );
+
+  const isCreating =
+    useIsMutating({ mutationKey: productMutationKeys.create }) > 0;
+  const isUpdating =
+    useIsMutating({ mutationKey: productMutationKeys.update }) > 0;
+  const isDeleting =
+    useIsMutating({ mutationKey: productMutationKeys.delete }) > 0;
 
   const products = data?.data ?? [];
   const pagination = data?.pagination;
+
+  // Clear the filter modal once the refetch settles
+  React.useEffect(() => {
+    if (!isFetching) {
+      setIsFilterPending(false);
+    }
+  }, [isFetching]);
 
   const handleAddProduct = () => {
     setEditing(null);
@@ -76,6 +97,18 @@ export function ProductListPage() {
 
   const handleDeleteClick = (product: Product) => {
     setDeleteTarget(product);
+  };
+
+  const handleCategoryChange = (id: number | undefined) => {
+    setCategoryId(id);
+    setPage(1);
+    setIsFilterPending(true);
+  };
+
+  const handleBrandChange = (id: number | undefined) => {
+    setBrandId(id);
+    setPage(1);
+    setIsFilterPending(true);
   };
 
   // Auto open
@@ -104,19 +137,29 @@ export function ProductListPage() {
           {error.message || "Something went wrong while loading your products."}
         </p>
 
-        <button
-          onClick={() => refetch()}
-          className="mt-2 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
-        >
-          <RefreshCw className="h-4 w-4" />
+        <Button className="mt-2" onClick={() => refetch()}>
+          <RefreshCw className="mr-2 h-4 w-4" />
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
 
+  const showFilterOverlay = isFilterPending && isFetching;
+  const overlayLabel = isUpdating
+    ? "Updating product..."
+    : isCreating
+      ? "Creating product..."
+      : isDeleting
+        ? "Deleting product..."
+        : showFilterOverlay
+          ? "Filtering products..."
+          : null;
+
   return (
     <div className="min-h-screen space-y-6 bg-background p-4 sm:p-6 lg:p-8">
+      {overlayLabel && <LoadingOverlay label={overlayLabel} />}
+
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -131,7 +174,10 @@ export function ProductListPage() {
         </div>
 
         {canCreate && (
-          <Button onClick={handleAddProduct}>
+          <Button
+            className="bg-blue-600 dark:text-white"
+            onClick={handleAddProduct}
+          >
             <PackagePlus className="mr-2 size-4" />
             Add product
           </Button>
@@ -167,30 +213,31 @@ export function ProductListPage() {
             canDeleteProduct={canDelete}
             categoryId={categoryId}
             brandId={brandId}
-            onCategoryChange={(id) => {
-              setCategoryId(id);
-              setPage(1);
-            }}
-            onBrandChange={(id) => {
-              setBrandId(id);
-              setPage(1);
-            }}
+            onCategoryChange={handleCategoryChange}
+            onBrandChange={handleBrandChange}
           />
         </div>
       </section>
 
       {/* Product Form Dialog */}
-      <ProductFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        product={editing}
-      />
+      {formOpen && (
+        <ProductFormDialog
+          open={formOpen}
+          onOpenChange={(open) => {
+            setFormOpen(open);
+            if (!open) setEditing(null);
+          }}
+          product={editing}
+        />
+      )}
 
       {/* Delete Confirmation Dialog */}
-      <DeleteProductDialog
-        product={deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-      />
+      {deleteTarget && (
+        <DeleteProductDialog
+          product={deleteTarget}
+          onOpenChange={(open) => !open && setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }

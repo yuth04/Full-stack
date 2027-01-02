@@ -1,8 +1,7 @@
 "use strict";
-
+const { Op } = require("sequelize");
 const { getPagination } = require("../../../../utils/pagination");
 const { sequelize } = require("../../../../../models");
-
 const inventoryRepo = require("../repositories/inventory.repository");
 const warehouseRepo = require("../repositories/warehouse.repository");
 const inventoryService = require("../services/inventory.service");
@@ -14,14 +13,19 @@ const {
 const { INVENTORY_MESSAGES } = require("../constants/inventory.constants");
 
 const sendError = (res, error, fallbackMessage) => {
+    console.error("Inventory Error:", error.stack || error);
+
     if (error.statusCode) {
         return res.status(error.statusCode).json({
             success: false,
             message: error.message,
         });
     }
-    console.error(fallbackMessage, error);
-    return res.status(500).json({ success: false, message: fallbackMessage });
+
+    return res.status(500).json({
+        success: false,
+        message: fallbackMessage,
+    });
 };
 
 /* ---------- Overview ---------- */

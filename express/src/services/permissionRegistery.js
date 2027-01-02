@@ -108,6 +108,10 @@ const PERMISSION_REGISTRY = [
         name: "system.integrations.view",
         description: "view integration status",
     },
+    { name: "specification.read", description: "View laptop specifications" },
+    { name: "specification.create", description: "Create laptop specifications" },
+    { name: "specification.update", description: "Update laptop specifications" },
+    { name: "specification.delete", description: "Delete laptop specifications" },
 ];
 
 // Admin receives all business permissions except developer-only

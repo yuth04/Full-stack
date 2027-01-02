@@ -10,10 +10,17 @@ import {
 import { categoryKeys } from "../lib/query-keys";
 import type { CategoryFormInput } from "../types/category.type";
 
+export const categoryMutationKeys = {
+  create: ["categories", "create"] as const,
+  update: ["categories", "update"] as const,
+  delete: ["categories", "delete"] as const,
+};
+
 export function useCreateCategory() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: categoryMutationKeys.create,
     mutationFn: (data: CategoryFormInput) => createCategory(data),
     onSuccess: async () => {
       await Promise.all([
@@ -40,6 +47,7 @@ export function useUpdateCategory() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: categoryMutationKeys.update,
     mutationFn: ({
       id,
       data,
@@ -72,6 +80,7 @@ export function useDeleteCategory() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: categoryMutationKeys.delete,
     mutationFn: (id: number) => deleteCategory(id),
     onSuccess: async () => {
       await Promise.all([

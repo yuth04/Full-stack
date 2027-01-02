@@ -25,7 +25,7 @@ export function InventoryOverview({
   return (
     <div className="space-y-6">
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
@@ -40,7 +40,7 @@ export function InventoryOverview({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SummaryCard
             title="On hand"
             value={data?.quantityOnHand ?? 0}

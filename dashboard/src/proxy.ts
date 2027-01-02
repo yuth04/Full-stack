@@ -67,6 +67,8 @@ export const config = {
     "/brands",
     "/brands/:path*",
     "/product-variants",
+    "/laptop-specifications",
+    "/laptop-specifications/:path*",
     "/product-variants/:path*",
     "/inventory",
     "/inventory/:path*",
